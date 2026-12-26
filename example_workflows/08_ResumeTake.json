@@ -1,0 +1,695 @@
+{
+  "last_node_id": 12,
+  "last_link_id": 12,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "GNMLoadTake",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        322,
+        216
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "slot_index": 0,
+          "links": [
+            1
+          ]
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 1,
+          "links": []
+        }
+      ],
+      "title": "01  /  最近一次 animation_source 表演",
+      "properties": {
+        "Node name for S&R": "GNMLoadTake"
+      },
+      "widgets_values": [
+        "output/GNM",
+        "@animation",
+        0,
+        0
+      ],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    },
+    {
+      "id": 2,
+      "type": "LoadVideo",
+      "pos": [
+        0,
+        350
+      ],
+      "size": [
+        322,
+        370
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "slot_index": 0,
+          "links": [
+            2
+          ]
+        }
+      ],
+      "title": "02  /  与原参数对应的完整原片",
+      "properties": {
+        "Node name for S&R": "LoadVideo"
+      },
+      "widgets_values": [
+        "performance.mp4"
+      ],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    },
+    {
+      "id": 3,
+      "type": "GNMLoadAssets",
+      "pos": [
+        415,
+        456
+      ],
+      "size": [
+        320,
+        270
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "assets",
+          "type": "GNM_ASSETS",
+          "slot_index": 0,
+          "links": [
+            4,
+            5
+          ]
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 1,
+          "links": []
+        }
+      ],
+      "title": "仅加载形状和表情数据",
+      "properties": {
+        "Node name for S&R": "GNMLoadAssets"
+      },
+      "widgets_values": [
+        "auto",
+        "shape",
+        "auto",
+        "fast",
+        0,
+        "reuse",
+        false
+      ],
+      "color": "#393647",
+      "bgcolor": "#494459"
+    },
+    {
+      "id": 4,
+      "type": "GNMTakeRange",
+      "pos": [
+        415,
+        0
+      ],
+      "size": [
+        320,
+        281
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "link": 1
+        },
+        {
+          "name": "source",
+          "type": "VIDEO",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "slot_index": 0,
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "slot_index": 1,
+          "links": [
+            7
+          ]
+        },
+        {
+          "name": "frames",
+          "type": "INT",
+          "slot_index": 2,
+          "links": []
+        },
+        {
+          "name": "fps",
+          "type": "FLOAT",
+          "slot_index": 3,
+          "links": []
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 4,
+          "links": [
+            10
+          ]
+        }
+      ],
+      "title": "03  /  取第 5 至 24 帧并匹配原片",
+      "properties": {
+        "Node name for S&R": "GNMTakeRange"
+      },
+      "widgets_values": [
+        "frames",
+        0,
+        5,
+        25
+      ],
+      "color": "#1b403e",
+      "bgcolor": "#23504b"
+    },
+    {
+      "id": 5,
+      "type": "GNMEditRetarget",
+      "pos": [
+        851,
+        0
+      ],
+      "size": [
+        316,
+        699
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "target",
+          "type": "GNM_PARAMS",
+          "link": 3
+        },
+        {
+          "name": "driver",
+          "type": "GNM_PARAMS",
+          "link": null
+        },
+        {
+          "name": "assets",
+          "type": "GNM_ASSETS",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "slot_index": 0,
+          "links": [
+            6,
+            9
+          ]
+        }
+      ],
+      "title": "04  /  轻微微笑并平滑表演",
+      "properties": {
+        "Node name for S&R": "GNMEditRetarget"
+      },
+      "widgets_values": [
+        1,
+        1,
+        true,
+        true,
+        false,
+        -1,
+        0,
+        "pose",
+        -1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "color": "#1b403e",
+      "bgcolor": "#23504b"
+    },
+    {
+      "id": 6,
+      "type": "GNMRenderVideo",
+      "pos": [
+        1281,
+        0
+      ],
+      "size": [
+        331,
+        760
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "assets",
+          "type": "GNM_ASSETS",
+          "link": 5
+        },
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "link": 6
+        },
+        {
+          "name": "source",
+          "type": "VIDEO",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "slot_index": 0,
+          "links": [
+            8
+          ]
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 1,
+          "links": [
+            11
+          ]
+        }
+      ],
+      "title": "05  /  原片叠加和音轨同步",
+      "properties": {
+        "Node name for S&R": "GNMRenderVideo"
+      },
+      "widgets_values": [
+        "overlay",
+        "head",
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        false,
+        false,
+        0,
+        0,
+        1,
+        0.62,
+        1,
+        true,
+        8,
+        18
+      ],
+      "color": "#1b403e",
+      "bgcolor": "#23504b"
+    },
+    {
+      "id": 7,
+      "type": "SaveVideo",
+      "pos": [
+        1720,
+        0
+      ],
+      "size": [
+        355,
+        466
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 8
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "06  /  保存预览成片",
+      "properties": {
+        "Node name for S&R": "SaveVideo"
+      },
+      "widgets_values": [
+        "GNM/videos/resume",
+        "auto",
+        "auto"
+      ],
+      "color": "#4b372a",
+      "bgcolor": "#634933"
+    },
+    {
+      "id": 8,
+      "type": "GNMSaveTake",
+      "pos": [
+        1281,
+        899
+      ],
+      "size": [
+        331,
+        179
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "link": 9
+        },
+        {
+          "name": "curves",
+          "type": "GNM_CURVES",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "folder",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": [
+            12
+          ]
+        }
+      ],
+      "title": "另存选段  ·  保留原参数",
+      "properties": {
+        "Node name for S&R": "GNMSaveTake"
+      },
+      "widgets_values": [
+        "resumed",
+        "both"
+      ],
+      "color": "#4b372a",
+      "bgcolor": "#634933"
+    },
+    {
+      "id": 9,
+      "type": "PreviewAny",
+      "pos": [
+        851,
+        899
+      ],
+      "size": [
+        316,
+        211
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 10
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "重连结果与原始时间",
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "color": "#4b372a",
+      "bgcolor": "#634933"
+    },
+    {
+      "id": 10,
+      "type": "PreviewAny",
+      "pos": [
+        1720,
+        586
+      ],
+      "size": [
+        355,
+        193
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "导出结果与音频状态",
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "color": "#4b372a",
+      "bgcolor": "#634933"
+    },
+    {
+      "id": 11,
+      "type": "PreviewAny",
+      "pos": [
+        1720,
+        899
+      ],
+      "size": [
+        355,
+        179
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 12
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "新参数目录",
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "color": "#4b372a",
+      "bgcolor": "#634933"
+    },
+    {
+      "id": 12,
+      "type": "Note",
+      "pos": [
+        0,
+        860
+      ],
+      "size": [
+        322,
+        250
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "从示例 07 继续编辑",
+      "properties": {
+        "Node name for S&R": "Note"
+      },
+      "widgets_values": [
+        "先运行 07，让它保存 animation_source 参数。这里直接加载同一段表演，无须重复预测。\n\n帧号从 0 开始。stop 不含末帧，0 表示到结尾。示例以 10 帧每秒取两秒。\n\n换用自己的参数时请同时更换原片。"
+      ],
+      "color": "#333942",
+      "bgcolor": "#404953"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      4,
+      0,
+      "GNM_PARAMS"
+    ],
+    [
+      2,
+      2,
+      0,
+      4,
+      1,
+      "VIDEO"
+    ],
+    [
+      3,
+      4,
+      0,
+      5,
+      0,
+      "GNM_PARAMS"
+    ],
+    [
+      4,
+      3,
+      0,
+      5,
+      2,
+      "GNM_ASSETS"
+    ],
+    [
+      5,
+      3,
+      0,
+      6,
+      0,
+      "GNM_ASSETS"
+    ],
+    [
+      6,
+      5,
+      0,
+      6,
+      1,
+      "GNM_PARAMS"
+    ],
+    [
+      7,
+      4,
+      1,
+      6,
+      2,
+      "VIDEO"
+    ],
+    [
+      8,
+      6,
+      0,
+      7,
+      0,
+      "VIDEO"
+    ],
+    [
+      9,
+      5,
+      0,
+      8,
+      0,
+      "GNM_PARAMS"
+    ],
+    [
+      10,
+      4,
+      4,
+      9,
+      0,
+      "STRING"
+    ],
+    [
+      11,
+      6,
+      1,
+      10,
+      0,
+      "STRING"
+    ],
+    [
+      12,
+      8,
+      0,
+      11,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.44,
+      "offset": [
+        125,
+        130
+      ]
+    }
+  },
+  "version": 0.4
+}

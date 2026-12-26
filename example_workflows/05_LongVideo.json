@@ -1,0 +1,654 @@
+{
+  "last_node_id": 12,
+  "last_link_id": 11,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadVideo",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        315,
+        335
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "slot_index": 0,
+          "links": [
+            1
+          ]
+        }
+      ],
+      "title": "01  /  选择本地视频",
+      "properties": {
+        "Node name for S&R": "LoadVideo"
+      },
+      "widgets_values": [
+        "performance.mp4"
+      ],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    },
+    {
+      "id": 2,
+      "type": "Video Slice",
+      "pos": [
+        0,
+        560
+      ],
+      "size": [
+        315,
+        170
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "slot_index": 0,
+          "links": [
+            2,
+            7
+          ]
+        }
+      ],
+      "title": "02  /  选段，0 秒时长取到片尾",
+      "properties": {
+        "Node name for S&R": "Video Slice"
+      },
+      "widgets_values": [
+        0,
+        3,
+        false
+      ],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    },
+    {
+      "id": 3,
+      "type": "GNMLoadAssets",
+      "pos": [
+        405,
+        420
+      ],
+      "size": [
+        310,
+        245
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "assets",
+          "type": "GNM_ASSETS",
+          "slot_index": 0,
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 1,
+          "links": []
+        }
+      ],
+      "title": "本地模型  ·  all",
+      "properties": {
+        "Node name for S&R": "GNMLoadAssets"
+      },
+      "widgets_values": [
+        "auto",
+        "all",
+        "auto",
+        "fast",
+        0,
+        "low_memory",
+        false
+      ],
+      "color": "#393647",
+      "bgcolor": "#494459"
+    },
+    {
+      "id": 4,
+      "type": "GNMAnalyzeVideo",
+      "pos": [
+        405,
+        0
+      ],
+      "size": [
+        310,
+        255
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 2
+        },
+        {
+          "name": "assets",
+          "type": "GNM_ASSETS",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "slot_index": 0,
+          "links": [
+            4,
+            5
+          ]
+        },
+        {
+          "name": "fps",
+          "type": "FLOAT",
+          "slot_index": 1,
+          "links": []
+        },
+        {
+          "name": "frames",
+          "type": "INT",
+          "slot_index": 2,
+          "links": []
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 3,
+          "links": [
+            9
+          ]
+        }
+      ],
+      "title": "03  /  分段解码，整段跟踪",
+      "properties": {
+        "Node name for S&R": "GNMAnalyzeVideo"
+      },
+      "widgets_values": [
+        8,
+        "",
+        false,
+        ""
+      ],
+      "color": "#1b403e",
+      "bgcolor": "#23504b"
+    },
+    {
+      "id": 5,
+      "type": "GNMSaveTake",
+      "pos": [
+        805,
+        0
+      ],
+      "size": [
+        300,
+        165
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "link": 4
+        },
+        {
+          "name": "curves",
+          "type": "GNM_CURVES",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "folder",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": [
+            11
+          ]
+        }
+      ],
+      "title": "保存整段三维参数",
+      "properties": {
+        "Node name for S&R": "GNMSaveTake"
+      },
+      "widgets_values": [
+        "video_source",
+        "both"
+      ],
+      "color": "#4b372a",
+      "bgcolor": "#634933"
+    },
+    {
+      "id": 6,
+      "type": "GNMLoadAssets",
+      "pos": [
+        805,
+        420
+      ],
+      "size": [
+        310,
+        245
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "assets",
+          "type": "GNM_ASSETS",
+          "slot_index": 0,
+          "links": [
+            6
+          ]
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 1,
+          "links": []
+        }
+      ],
+      "title": "本地模型  ·  shape",
+      "properties": {
+        "Node name for S&R": "GNMLoadAssets"
+      },
+      "widgets_values": [
+        "auto",
+        "shape",
+        "auto",
+        "fast",
+        0,
+        "low_memory",
+        false
+      ],
+      "color": "#393647",
+      "bgcolor": "#494459"
+    },
+    {
+      "id": 7,
+      "type": "GNMRenderVideo",
+      "pos": [
+        1195,
+        0
+      ],
+      "size": [
+        330,
+        710
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "assets",
+          "type": "GNM_ASSETS",
+          "link": 6
+        },
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "link": 5
+        },
+        {
+          "name": "source",
+          "type": "VIDEO",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "slot_index": 0,
+          "links": [
+            8
+          ]
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 1,
+          "links": [
+            10
+          ]
+        }
+      ],
+      "title": "04  /  逐帧渲染并保留音轨",
+      "properties": {
+        "Node name for S&R": "GNMRenderVideo"
+      },
+      "widgets_values": [
+        "clay",
+        "head",
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        false,
+        false,
+        0,
+        0,
+        1,
+        0.62,
+        1,
+        true,
+        8,
+        18
+      ],
+      "color": "#1b403e",
+      "bgcolor": "#23504b"
+    },
+    {
+      "id": 8,
+      "type": "SaveVideo",
+      "pos": [
+        1610,
+        0
+      ],
+      "size": [
+        345,
+        380
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 8
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "05  /  保存视频",
+      "properties": {
+        "Node name for S&R": "SaveVideo"
+      },
+      "widgets_values": [
+        "GNM/videos/long",
+        "auto",
+        "auto"
+      ],
+      "color": "#4b372a",
+      "bgcolor": "#634933"
+    },
+    {
+      "id": 9,
+      "type": "PreviewAny",
+      "pos": [
+        405,
+        765
+      ],
+      "size": [
+        310,
+        195
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 9
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "分析摘要  ·  片段与有效帧",
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    },
+    {
+      "id": 10,
+      "type": "PreviewAny",
+      "pos": [
+        1610,
+        705
+      ],
+      "size": [
+        310,
+        195
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 10
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "导出摘要  ·  画幅与音轨",
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    },
+    {
+      "id": 11,
+      "type": "PreviewAny",
+      "pos": [
+        805,
+        765
+      ],
+      "size": [
+        310,
+        195
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "表演参数目录",
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    },
+    {
+      "id": 12,
+      "type": "Note",
+      "pos": [
+        0,
+        800
+      ],
+      "size": [
+        315,
+        255
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "长片模式",
+      "properties": {
+        "Node name for S&R": "Note"
+      },
+      "widgets_values": [
+        "先替换视频。默认试 3 秒，时长改 0 可处理到片尾。\n\n原视频直接进入分析与渲染。调整机位或图层时可复用预测。\n\n4K 素材可将两处 chunk_size 设为 1～2。渲染缓存和正式 MP4 均需磁盘空间。"
+      ],
+      "color": "#333942",
+      "bgcolor": "#404953"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "VIDEO"
+    ],
+    [
+      2,
+      2,
+      0,
+      4,
+      0,
+      "VIDEO"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      1,
+      "GNM_ASSETS"
+    ],
+    [
+      4,
+      4,
+      0,
+      5,
+      0,
+      "GNM_PARAMS"
+    ],
+    [
+      5,
+      4,
+      0,
+      7,
+      1,
+      "GNM_PARAMS"
+    ],
+    [
+      6,
+      6,
+      0,
+      7,
+      0,
+      "GNM_ASSETS"
+    ],
+    [
+      7,
+      2,
+      0,
+      7,
+      2,
+      "VIDEO"
+    ],
+    [
+      8,
+      7,
+      0,
+      8,
+      0,
+      "VIDEO"
+    ],
+    [
+      9,
+      4,
+      3,
+      9,
+      0,
+      "STRING"
+    ],
+    [
+      10,
+      7,
+      1,
+      10,
+      0,
+      "STRING"
+    ],
+    [
+      11,
+      5,
+      0,
+      11,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.46,
+      "offset": [
+        215,
+        185
+      ]
+    }
+  },
+  "version": 0.4
+}

@@ -1,0 +1,933 @@
+{
+  "last_node_id": 17,
+  "last_link_id": 17,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadVideo",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        320,
+        330
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "slot_index": 0,
+          "links": [
+            1
+          ]
+        }
+      ],
+      "title": "01  /  双人换位素材",
+      "properties": {
+        "Node name for S&R": "LoadVideo"
+      },
+      "widgets_values": [
+        "dual.mp4"
+      ],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    },
+    {
+      "id": 2,
+      "type": "Video Slice",
+      "pos": [
+        0,
+        448
+      ],
+      "size": [
+        320,
+        175
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "slot_index": 0,
+          "links": [
+            2,
+            4,
+            11
+          ]
+        }
+      ],
+      "title": "选段  ·  全部 10 帧",
+      "properties": {
+        "Node name for S&R": "Video Slice"
+      },
+      "widgets_values": [
+        0,
+        0,
+        false
+      ],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    },
+    {
+      "id": 3,
+      "type": "GNMLoadAssets",
+      "pos": [
+        0,
+        732
+      ],
+      "size": [
+        320,
+        250
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "assets",
+          "type": "GNM_ASSETS",
+          "slot_index": 0,
+          "links": [
+            3,
+            5
+          ]
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 1,
+          "links": []
+        }
+      ],
+      "title": "跟踪和预测  ·  共用模型",
+      "properties": {
+        "Node name for S&R": "GNMLoadAssets"
+      },
+      "widgets_values": [
+        "auto",
+        "all",
+        "auto",
+        "fast",
+        0,
+        "reuse",
+        false
+      ],
+      "color": "#393647",
+      "bgcolor": "#494459"
+    },
+    {
+      "id": 4,
+      "type": "GNMAnalyzeVideo",
+      "pos": [
+        405,
+        0
+      ],
+      "size": [
+        340,
+        286
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 2
+        },
+        {
+          "name": "assets",
+          "type": "GNM_ASSETS",
+          "link": 3
+        },
+        {
+          "name": "repair_take",
+          "type": "GNM_PARAMS",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "slot_index": 0,
+          "links": [
+            6,
+            7
+          ]
+        },
+        {
+          "name": "fps",
+          "type": "FLOAT",
+          "slot_index": 1,
+          "links": []
+        },
+        {
+          "name": "frames",
+          "type": "INT",
+          "slot_index": 2,
+          "links": []
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 3,
+          "links": [
+            13
+          ]
+        }
+      ],
+      "title": "02  /  首帧选择左侧人物",
+      "properties": {
+        "Node name for S&R": "GNMAnalyzeVideo"
+      },
+      "widgets_values": [
+        2,
+        "64,58,336,478",
+        false,
+        "",
+        0
+      ],
+      "color": "#1b403e",
+      "bgcolor": "#23504b"
+    },
+    {
+      "id": 5,
+      "type": "GNMSaveTake",
+      "pos": [
+        405,
+        400
+      ],
+      "size": [
+        340,
+        165
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "link": 7
+        },
+        {
+          "name": "curves",
+          "type": "GNM_CURVES",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "folder",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": [
+            16
+          ]
+        }
+      ],
+      "title": "保存修正前的参数",
+      "properties": {
+        "Node name for S&R": "GNMSaveTake"
+      },
+      "widgets_values": [
+        "dual_original",
+        "both"
+      ],
+      "color": "#4b372a",
+      "bgcolor": "#634933"
+    },
+    {
+      "id": 6,
+      "type": "GNMLoadAssets",
+      "pos": [
+        1255,
+        835
+      ],
+      "size": [
+        330,
+        255
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "assets",
+          "type": "GNM_ASSETS",
+          "slot_index": 0,
+          "links": [
+            9
+          ]
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 1,
+          "links": []
+        }
+      ],
+      "title": "几何模型  ·  shape",
+      "properties": {
+        "Node name for S&R": "GNMLoadAssets"
+      },
+      "widgets_values": [
+        "auto",
+        "shape",
+        "auto",
+        "fast",
+        0,
+        "low_memory",
+        false
+      ],
+      "color": "#393647",
+      "bgcolor": "#494459"
+    },
+    {
+      "id": 7,
+      "type": "GNMRenderVideo",
+      "pos": [
+        1255,
+        0
+      ],
+      "size": [
+        330,
+        720
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "assets",
+          "type": "GNM_ASSETS",
+          "link": 9
+        },
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "link": 10
+        },
+        {
+          "name": "source",
+          "type": "VIDEO",
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "slot_index": 0,
+          "links": [
+            12
+          ]
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 1,
+          "links": [
+            15
+          ]
+        }
+      ],
+      "title": "04  /  将修正结果叠加到原片",
+      "properties": {
+        "Node name for S&R": "GNMRenderVideo"
+      },
+      "widgets_values": [
+        "overlay",
+        "head",
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        false,
+        false,
+        0,
+        0,
+        1,
+        0.62,
+        1,
+        true,
+        2,
+        18
+      ],
+      "color": "#1b403e",
+      "bgcolor": "#23504b"
+    },
+    {
+      "id": 8,
+      "type": "SaveVideo",
+      "pos": [
+        1670,
+        0
+      ],
+      "size": [
+        378,
+        385
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 12
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "05  /  保存和预览叠加视频",
+      "properties": {
+        "Node name for S&R": "SaveVideo"
+      },
+      "widgets_values": [
+        "GNM/videos/dual",
+        "auto",
+        "auto"
+      ],
+      "color": "#4b372a",
+      "bgcolor": "#634933"
+    },
+    {
+      "id": 9,
+      "type": "PreviewAny",
+      "pos": [
+        405,
+        665
+      ],
+      "size": [
+        340,
+        268
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 13
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "初次分析  ·  检查切镜帧",
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    },
+    {
+      "id": 10,
+      "type": "PreviewAny",
+      "pos": [
+        1670,
+        535
+      ],
+      "size": [
+        378,
+        200
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 15
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "成片信息  ·  时长与画幅",
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    },
+    {
+      "id": 11,
+      "type": "PreviewAny",
+      "pos": [
+        405,
+        1020
+      ],
+      "size": [
+        340,
+        115
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 16
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "原始参数目录",
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    },
+    {
+      "id": 12,
+      "type": "Note",
+      "pos": [
+        1670,
+        835
+      ],
+      "size": [
+        378,
+        260
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "看结果  /  人物应在切镜后换边",
+      "properties": {
+        "Node name for S&R": "Note"
+      },
+      "widgets_values": [
+        "播放右上方的成片。前 5 帧的网格位于左侧，后 5 帧转到右侧。\n\n修正摘要中的 first 和 last 应为 5 和 9，anchor 为 7。\n\n原片为 1 秒无声示例，两次分析分别保存，便于对照。"
+      ],
+      "color": "#333942",
+      "bgcolor": "#404953"
+    },
+    {
+      "id": 13,
+      "type": "Note",
+      "pos": [
+        0,
+        1082
+      ],
+      "size": [
+        320,
+        147
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "开始前  /  无需角色卡",
+      "properties": {
+        "Node name for S&R": "Note"
+      },
+      "widgets_values": [
+        "将素材中的 dual.mp4 放入 ComfyUI 的 input，或用顶部节点选择该文件。\n\n仅演示 768 × 480 的指定素材。"
+      ],
+      "color": "#333942",
+      "bgcolor": "#404953"
+    },
+    {
+      "id": 14,
+      "type": "GNMAnalyzeVideo",
+      "pos": [
+        830,
+        0
+      ],
+      "size": [
+        340,
+        286
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 4
+        },
+        {
+          "name": "assets",
+          "type": "GNM_ASSETS",
+          "link": 5
+        },
+        {
+          "name": "repair_take",
+          "type": "GNM_PARAMS",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "slot_index": 0,
+          "links": [
+            8,
+            10
+          ]
+        },
+        {
+          "name": "fps",
+          "type": "FLOAT",
+          "slot_index": 1,
+          "links": []
+        },
+        {
+          "name": "frames",
+          "type": "INT",
+          "slot_index": 2,
+          "links": []
+        },
+        {
+          "name": "report",
+          "type": "STRING",
+          "slot_index": 3,
+          "links": [
+            14
+          ]
+        }
+      ],
+      "title": "03  /  第 7 帧选择右侧人物",
+      "properties": {
+        "Node name for S&R": "GNMAnalyzeVideo"
+      },
+      "widgets_values": [
+        2,
+        "448,58,720,478",
+        false,
+        "",
+        7
+      ],
+      "color": "#493827",
+      "bgcolor": "#60472e"
+    },
+    {
+      "id": 15,
+      "type": "GNMSaveTake",
+      "pos": [
+        830,
+        400
+      ],
+      "size": [
+        340,
+        165
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "params",
+          "type": "GNM_PARAMS",
+          "link": 8
+        },
+        {
+          "name": "curves",
+          "type": "GNM_CURVES",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "folder",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": [
+            17
+          ]
+        }
+      ],
+      "title": "保存修正后的参数",
+      "properties": {
+        "Node name for S&R": "GNMSaveTake"
+      },
+      "widgets_values": [
+        "dual_corrected",
+        "both"
+      ],
+      "color": "#4b372a",
+      "bgcolor": "#634933"
+    },
+    {
+      "id": 16,
+      "type": "PreviewAny",
+      "pos": [
+        830,
+        665
+      ],
+      "size": [
+        340,
+        268
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 14
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "镜头修正  ·  核对修正范围",
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "color": "#493827",
+      "bgcolor": "#60472e"
+    },
+    {
+      "id": 17,
+      "type": "PreviewAny",
+      "pos": [
+        830,
+        1020
+      ],
+      "size": [
+        340,
+        115
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 17
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "slot_index": 0,
+          "links": []
+        }
+      ],
+      "title": "修正后参数目录",
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "color": "#23394b",
+      "bgcolor": "#2a465b"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "VIDEO"
+    ],
+    [
+      2,
+      2,
+      0,
+      4,
+      0,
+      "VIDEO"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      1,
+      "GNM_ASSETS"
+    ],
+    [
+      4,
+      2,
+      0,
+      14,
+      0,
+      "VIDEO"
+    ],
+    [
+      5,
+      3,
+      0,
+      14,
+      1,
+      "GNM_ASSETS"
+    ],
+    [
+      6,
+      4,
+      0,
+      14,
+      2,
+      "GNM_PARAMS"
+    ],
+    [
+      7,
+      4,
+      0,
+      5,
+      0,
+      "GNM_PARAMS"
+    ],
+    [
+      8,
+      14,
+      0,
+      15,
+      0,
+      "GNM_PARAMS"
+    ],
+    [
+      9,
+      6,
+      0,
+      7,
+      0,
+      "GNM_ASSETS"
+    ],
+    [
+      10,
+      14,
+      0,
+      7,
+      1,
+      "GNM_PARAMS"
+    ],
+    [
+      11,
+      2,
+      0,
+      7,
+      2,
+      "VIDEO"
+    ],
+    [
+      12,
+      7,
+      0,
+      8,
+      0,
+      "VIDEO"
+    ],
+    [
+      13,
+      4,
+      3,
+      9,
+      0,
+      "STRING"
+    ],
+    [
+      14,
+      14,
+      3,
+      16,
+      0,
+      "STRING"
+    ],
+    [
+      15,
+      7,
+      1,
+      10,
+      0,
+      "STRING"
+    ],
+    [
+      16,
+      5,
+      0,
+      11,
+      0,
+      "STRING"
+    ],
+    [
+      17,
+      15,
+      0,
+      17,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.42,
+      "offset": [
+        226,
+        160
+      ]
+    }
+  },
+  "version": 0.4
+}

@@ -1,0 +1,14 @@
+GNM Studio 与 ComfyUI_GNM 配套练习素材
+
+Google LLC, GNM Team. Synthetic faces. Licensed under the Apache License, Version 2.0.
+See LICENSE.txt in this directory and NOTICE.md in either distribution.
+
+Original source, pinned revision
+https://github.com/google/GNM/tree/69a73d4e70c0daacdb2af9e71cc8e52260868781
+
+performance.mp4 由示例视频的首段 10 秒及第二段 5 秒拼接得到，共 150 帧，无声。
+audio-test.mp4 在相同表演上加入本地合成的测试音，便于检查时间轴和导出音轨。试听时请降低音量。
+portrait.png 为练习用合成人像。
+dual.mp4 取自 performance.mp4 的原片帧号 95 到 104（从 0 起算）。两侧分别放置正序和倒序副本，形成两个镜头的换位练习。共 10 帧，无声。
+
+这些示例仅包含合成角色。请在使用自有素材前确认已取得相应授权。

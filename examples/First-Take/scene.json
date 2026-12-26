@@ -1,0 +1,21 @@
+{
+  "format": "gnm-studio",
+  "version": 1,
+  "sources": [
+    "source.mp4"
+  ],
+  "contents": ["take", "original", "card"],
+  "media": {"size": [384, 480], "frames": 150, "video": true, "fps": 10.0},
+  "state": {
+    "offset": 0,
+    "first": 0,
+    "last": 149,
+    "frame": 15,
+    "box": null,
+    "view": "叠加",
+    "mode": "单人视频",
+    "card_name": "模板头",
+    "use_card": false,
+    "smooth": 1
+  }
+}

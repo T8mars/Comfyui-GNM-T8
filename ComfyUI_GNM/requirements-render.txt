@@ -1,0 +1,2 @@
+# Optional CPU raster acceleration. Tested with CPython 3.12 and Numba 0.68.1.
+numba>=0.61

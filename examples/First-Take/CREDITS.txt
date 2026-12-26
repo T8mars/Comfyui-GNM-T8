@@ -1,0 +1,3 @@
+Sources: Google LLC, GNM Team. Synthetic faces. Licensed under Apache License 2.0 (see gnmstudio/_google/LICENSE). Combined the first clip and five seconds of the second clip from gnm/prediction/fitter/sample_data/video. Added local GNM Studio tracking, camera parameters and a neutral template.
+https://github.com/google/GNM/tree/69a73d4e70c0daacdb2af9e71cc8e52260868781
+GNM Studio 1.1 includes the original CPU estimates (original.npz) and the fitted two-shot performance (take.npz). They were computed locally from source.mp4 with the v4.0 models. The fitted result used 250 steps per calibration or temporal window, 1250 steps in total. The character definitions in card.npz and role.npz are independent of the recorded performance.
