@@ -1,15 +1,24 @@
-# GNM Studio 1.5.0 与 ComfyUI_GNM
+# GNM Studio 1.6.0 与 ComfyUI_GNM
 
-**By:T8star**　[下载正式版](https://github.com/T8mars/Comfyui-GNM-T8/releases/latest) · [模型与校验清单](https://huggingface.co/t8star/GNM-Comfy) · [中文指南](中文使用说明.md) · [原生节点说明](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/ComfyUI_GNM/README.md)
+**By:T8star**　[下载正式版](https://github.com/T8mars/Comfyui-GNM-T8/releases/latest) · [模型与校验清单](https://huggingface.co/t8star/GNM-Comfy) · [中文指南](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/%E4%B8%AD%E6%96%87%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md) · [原生节点说明](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/ComfyUI_GNM/README.md)
 
 从参考照建立角色头型，从单人视频提取表情、视线和头姿。可在同一段表演上换头型、调整机位、输出控制图、网格和动画曲线。角色卡保存几何参数，头发、妆容、服装和照片纹理需要在下游工具处理。
+
+## 1.6.0 更新
+
+- **Studio 粉白界面**　白色面板、浅粉工作区、玫红主按钮和蓝色辅助标记。启动图标、时间线、逐帧质检、导出、更新窗口和图文手册已同步换色。界面配色不会改变导出的图片或三维材质。
+- **Comfy Registry**　发布者 `t8star`，节点包 ID 为 `gnm-t8`。16 个原生节点，8 套示例均写入节点包标识和版本。节点界面跟随 ComfyUI 宿主。
+- **模型共享**　完整离线版的 `models` 目录包含 `v4_0` 和 `opencv`。旧版用户直接更新程序即可，无需移动模型。修复了 Windows 上快速改写等长模型文件并还原修改时间时可能复用旧校验结果的问题。
+- **交互与精修**　修复按钮在不可用期间切换选中状态后颜色未恢复的问题。精修路由改为静态解析类型标注。单图与 5 帧视频分别精修 250 步，和 1.5.0 对照的 24 组数组逐字节一致。
+
+![GNM Studio 粉白界面，左侧原画面与右侧三维白模分屏对照](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/gnm-studio.png)
 
 ## 选择安装包
 
 | 用途 | 文件 | 首次使用 |
 | --- | --- | --- |
 | Windows x64 桌面程序 | `GNM-Studio-Windows-x64-App.zip` | 解压至可写目录，运行 `setup-studio.cmd`，然后双击 `GNM-Studio.exe` |
-| ComfyUI 原生节点 | `ComfyUI_GNM.zip` | 将完整节点文件夹放进 `custom_nodes`，按节点说明检查宿主依赖 |
+| ComfyUI 原生节点 | [Manager · gnm-t8](https://registry.comfy.org/nodes/gnm-t8) 或 `ComfyUI_GNM.zip` | 仅保留一种安装方式，按[节点说明](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/ComfyUI_GNM/README.md)配置权重 |
 | 开发与构建 | `GNM-Studio-Source.zip` | 包含 Python 源码、测试、示例及构建脚本 |
 | 本地完整离线版 | `GNM-Studio-Windows-x64.zip` | 自带环境、模型、FFmpeg 和精渲组件，解压即可使用。此包不在 GitHub 分发 |
 
@@ -32,20 +41,20 @@ GitHub 上的三个 ZIP 均不含模型权重和 Python 运行环境。两个产
 
 ## 直接体验桌面版
 
-1. 配置好 Windows 程序版或解压完整离线包后，双击 `GNM-Studio.exe`，无需安装 Python、ComfyUI 或另开服务器。不要在压缩包中直接运行，也不要单独移走启动器。
+1. 配置好 Windows 程序版或解压完整离线包后，双击 `GNM-Studio.exe`，完整离线包自带 Python，两种桌面包都无需启动 ComfyUI 或另开服务器。不要在压缩包中直接运行，也不要单独移走启动器。
 2. 点击 **打开示例**。拖动时间线，切换 **白模**、**叠加**、**深度** 或 **法线**。示例同时保存 150 帧初始参数和精修结果，无需重新推理。按 **C** 分屏，拖动分隔线。勾选 **查看原始解** 可跳过精修、角色和编辑。
 3. 勾选 **用目标角色承接表演** 试用模板头。点 **载入角色**，选择 `data\projects\First-Take\role.npz`，对比另一张参考照的头型。拖动三维画面调整机位。点 **导出作品**，结果默认写入 `data\exports` 下的新目录。
 4. 制作自己的素材时，先导入一张正脸照或同一个人的多角度照片，计算三维表演。在 **整理参考照片** 中预览、剔除或调整顺序，重算后 **存为角色**。再导入视频，选 **单人视频**，设置入点、出点，先跟踪预览，再计算三维表演。多人同框时先在原图框选目标。按 **Ctrl+B** 可检查或指定镜头边界，保存设置后重新跟踪或分析。保存工程后保留源素材。跟踪偏离时，在原图上重选目标后按 **Ctrl+R** 修正本镜头。
 5. **模型与设置** 可更改模型、工程、缓存及导出位置。模型根目录选包含 `v4_0` 的那一层。完整离线包自带已校验模型，可离线运行。源码运行或模型缺失时，在设置里选下载包，或手动指定已有目录。
 
-离线包按 **F1** 可以打开图文手册。上手步骤见 [中文使用说明](中文使用说明.md)，完整操作说明见 [桌面手册](desktop/README.md) 和 [身体摆姿与贴图](desktop/BODY.md)。预览静音，导出 MP4 时可保留原声。示例素材为无声的合成人像。精修使用 JAX CPU，首次编译有等待时间。监看丢失区段和切镜，复杂遮挡建议分段处理。
+离线包按 **F1** 可以打开图文手册。程序目录内的 `中文使用说明.md` 和 `desktop` 下的各篇手册也能离线阅读。在线版见 [中文使用说明](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/%E4%B8%AD%E6%96%87%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md)，完整操作说明见 [桌面手册](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/desktop/README.md) 和 [身体摆姿与贴图](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/desktop/BODY.md)。预览静音，导出 MP4 时可保留原声。示例素材为无声的合成人像。精修使用 JAX CPU，首次编译有等待时间。监看丢失区段和切镜，复杂遮挡建议分段处理。
 
 ### 处理和交付一个镜头
 
 - 在 **逐帧质检** 查看原图像素误差和没有可靠观测的帧。定位到问题镜头后点 **只精修本镜**，沿用当前步数，保留其余镜头。跟错了人时先用 **Ctrl+R** 重新框选。
 - 输出面板的 **Mitsuba 精渲…** 可独立选择 CPU 或 CUDA，支持透明 PNG、线性 EXR、序列与带音轨 MP4。先用 16 采样试一帧。长动画也可选 **导出 Alembic 选段 · ABC**，保留同目录的时间信息。
 - **身体摆姿 → 视频动作 → 试用示例** 会在本机分析 96 帧单人动作。默认估算前后位移、抵消有稳定背景支持的镜头运动，逐关节恢复短时遮挡。点 **深度与遮挡…** 看曲线和关节来源。动作可另存 NPZ，或导出带贴图的骨骼动画 GLB。纯色背景下，只有开启原地稳脚、未指定焦距且双腿姿态稳定时才可能按原地假设补偿变焦。走动、滑行、移动机位请先关闭稳脚。
-- 在 Live2D 映射窗口装入目标角色的参数表，检查 ID 和取值范围。接入说明见 [播放时钟](desktop/Live2D_Clock.md)。Blender 导入时查看 [时间和坐标约定](desktop/Blender_GNM.md)。
+- 在 Live2D 映射窗口装入目标角色的参数表，检查 ID 和取值范围。接入说明见 [播放时钟](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/desktop/Live2D_Clock.md)。Blender 导入时查看 [时间和坐标约定](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/desktop/Blender_GNM.md)。
 
 ### 怎样选设备
 
@@ -74,7 +83,9 @@ Get-Content .\data\diagnostics.txt -Encoding UTF8
 
 ## 独立 ComfyUI 节点
 
-节点发行包为 `ComfyUI_GNM.zip`。将里面的完整目录解压到宿主的 `custom_nodes`，按节点包内的中文 README 用宿主 Python 检查并安装依赖。发行节点包自带计算代码，不依赖桌面程序或其环境。也可以将整个仓库克隆到 `custom_nodes/Comfyui-GNM-T8`，保留仓库根入口、`ComfyUI_GNM` 和 `gnmstudio`。只装一份，防止重复注册。宿主 0.49.0 加载示例时推荐使用英文目录名。
+**Manager 安装**　宿主需使用 Python 3.12 或更高版本。打开「节点管理」，搜索 `gnm-t8`，核对发布者 `t8star`，安装后重启。已配置 Comfy CLI 时可用 `comfy node install gnm-t8`。首次提交需经平台审核。搜索不到时先用下方 ZIP 安装。切换安装方式前，请退出宿主并将原插件目录移出 `custom_nodes` 备份，保留外部模型和作品。
+
+**ZIP 或 Git 安装**　节点发行包为 `ComfyUI_GNM.zip`。将里面的完整目录解压到宿主的 `custom_nodes`，按节点包内的中文 README 用宿主 Python 检查并安装依赖。发行节点包自带计算代码，不依赖桌面程序或其环境。也可以将整个仓库克隆到 `custom_nodes/Comfyui-GNM-T8`，保留仓库根入口、`ComfyUI_GNM` 和 `gnmstudio`。只装一份，防止重复注册。宿主 0.49.0 加载示例时推荐使用英文目录名。
 
 可以直接用 `ComfyUI\models\gnm`，也可以把下面配置合并进 `extra_model_paths.yaml` 来复用已有权重。将路径改成实际的模型根目录，保留原有配置。两端可独立改路径。
 
@@ -84,11 +95,13 @@ gnm_local:
   gnm: models
 ```
 
-重启宿主后在 `example_workflows` 里先开 `01_Portrait.json`，替换照片并排队保存角色。再试 02 表演迁移、03 网格和 04 OpenXR 曲线。02 默认先截 3 秒，测试宿主支持有声和无声两类输入。额外的 `extras/05_LongVideo.json` 直接读写原生 VIDEO，默认分段解码，无需角色卡。05 也预设了 3 秒试片，处理整片时将 Video Slice 的 duration 设为 0。`extras/06_RepairShot.json` 用双人视频演示只修正一个镜头。07 将视频表演保存为动画 GLB、Live2D 动作和参数。先完成 07 再开 08，截取原片区间继续编辑。旧版宿主缺少高级 3D 预览时可保留 GLB 保存分支。节点包不会自动替换宿主的 PyTorch 或 CUDA。`quality=review` 启用大模型复核，`fast_video` 在 Refine 节点中。Analyze Video 可连接第二个同类型节点的 `repair_take` 修正单个镜头。视频的 `cut_frames` 可留空自动切镜，填 `none` 忽略闪光，或用 `5,65` 指定新镜头的起点，选段首帧编号为 0。
+重启宿主，使用 `examples/Workflow-Media/素材` 的练习文件，或选择自己的素材。在 `example_workflows` 里先开 `01_Portrait.json`，替换照片并排队保存角色。再试 02 表演迁移、03 网格和 04 OpenXR 曲线。02 默认先截 3 秒，测试宿主支持有声和无声两类输入。`05_LongVideo.json` 直接读写原生 VIDEO，默认分段解码，无需角色卡。05 也预设了 3 秒试片，处理整片时将 Video Slice 的 duration 设为 0。`06_RepairShot.json` 用双人视频演示只修正一个镜头。07 将视频表演保存为动画 GLB、Live2D 动作和参数。先完成 07 再开 08，截取原片区间继续编辑。旧版宿主缺少高级 3D 预览时可保留 GLB 保存分支。节点包不会自动替换宿主的 PyTorch 或 CUDA。`quality=review` 启用大模型复核，`fast_video` 在 Refine 节点中。Analyze Video 可连接第二个同类型节点的 `repair_take` 修正单个镜头。视频的 `cut_frames` 可留空自动切镜，填 `none` 忽略闪光，或用 `5,65` 指定新镜头的起点，选段首帧编号为 0。
 
 需要与原生 VIDEO 一起处理同一段 MP4 时，可在 Studio 按 **Ctrl+Shift+O** 导入浮点 RGB 视频。两端独立解码，普通导入保留旧工程行为。原生 Analyze Video 的选段 NPZ 可以重新关联完整视频，恢复原入点和裁剪。对照测试使用相同的 CUDA 快速档与 150 帧双镜头样片，浮点模式两端的输入像素、12 组数组、三维顶点和 68 路曲线最大差均为 0。不同解码器、素材或拍摄条件需单独复核。
 
 ## 如何看验收结果
+
+本次测试记录见 [1.6.0 验收报告](https://github.com/T8mars/Comfyui-GNM-T8/releases/download/v1.6.0/GNM-Validation-zh-CN.md)。下方耗时、长片和外部软件结果来自此前的专项验收，未逐项重测的指标仅供参考。
 
 交付目录的《性能及验收报告》列出版本对照、设备设置、运行时间和误差，也分别记录解压后的桌面自检、原生宿主测试和外部软件回读。桌面与节点可各自运行。节点包有 16 个节点和 8 套示例，不携带桌面运行环境、身体工具、Mitsuba 或 GNM 主模型。
 
@@ -109,18 +122,33 @@ py -3.12 -m venv work\venv
 在独立测试环境执行 `python -B -m unittest discover -s tests -v`。宿主对照测试的路径变量见 `tests/test_comfy_integration.py`。已准备兼容的 CUDA 设备时，可用 `GNM_TEST_CUDA=1` 启用加速回归。真实模型测试可设置 `GNM_TEST_MODELS` 指向模型根目录，`GNM_TEST_HEAD` 指向 `v4_0/shape/gnm_head.npz`。本机测速的命令行和窗口回归分别用 `GNM_TEST_DEVICE_BENCH=1` 与 `GNM_UI_BENCH=1`。桌面实机交互测试另设 `GNM_UI_FULL=1`。有兼容设备时可同时设 `GNM_UI_CUDA=1` 和 `GNM_UI_DEVICES=1`。精修缓存对照需 `GNM_TEST_JIT=1`，以 `GNM_TEST_TAKE` 指向 `examples/First-Take/original.npz`。请先将已校验的 `models\v4_0` 放在源码根目录，然后在干净的桌面环境、新的构建目录中执行以下脚本。
 
 ```powershell
-.\work\venv\Scripts\python.exe -B tools\portable.py --runtime --models --example --output work\build-1.5
-.\work\venv\Scripts\python.exe -B tools\build_update.py --build-dir work\build-1.5
-.\work\venv\Scripts\python.exe -B tools\package.py --build-dir work\build-1.5 --output work\build-1.5
+.\work\venv\Scripts\python.exe -B tools\portable.py --runtime --models --example --output work\build-1.6
+.\work\venv\Scripts\python.exe -B tools\build_update.py --build-dir work\build-1.6
+.\work\venv\Scripts\python.exe -B tools\package.py --build-dir work\build-1.6 --output work\build-1.6
 ```
 
-构建离线版前在 `models/v4_0` 准备清单中的 11 份文件，并把 YuNet 放在 `gnmstudio/yunet`，将两份身体跟踪模型放在 `desktop/body_assets`。只构建程序版可使用 `tools/portable.py --only desktop --launcher --example` 指定新的 `--output`，再以相同的目录执行 `tools/build_update.py --build-dir`。复现含精渲和图文演示的完整版本时，在第一条打包指令中增加 `--render-runtime <已验证的 gnm_render 目录> --guide-dir <图文手册及视频所在目录>`，再按顺序运行其余两条指令。可直接复用完整离线包的 `runtime/gnm_render`。从锁定的离线输入生成精渲环境和执行完整性检查的方法见源码内的 tools/README.md。
+构建离线版前在 `models/v4_0` 准备清单中的 11 份文件，在 `models/opencv/yunet` 和 `models/opencv/body_assets` 准备 3 个辅助模型。`--models` 会校验这 14 个文件并按同样的目录结构复制。只构建程序版可使用 `tools/portable.py --only desktop --launcher --example` 指定新的 `--output`，再以相同的目录执行 `tools/build_update.py --build-dir`。复现含精渲和图文演示的完整版本时，在第一条打包指令中增加 `--render-runtime <已验证的 gnm_render 目录> --guide-dir <图文手册及视频所在目录>`，再按顺序运行其余两条指令。可直接复用完整离线包的 `runtime/gnm_render`。从锁定的离线输入生成精渲环境和执行完整性检查的方法见源码内的 tools/README.md。
 
 单独构建节点时运行 `python tools/portable.py --only plugin --output work/build-node`，随后运行 `python tools/package.py --only plugin --build-dir work/build-node --output work/build-node`。这两步无需桌面运行环境、启动器编译器和模型文件。只打包桌面程序时可在`portable.py` 和 `package.py` 命令里各加 `--only desktop`。
 
 源码内的 `tools/README.md` 给出了设备、版本、镜头修正、编码和长片测试命令。`tools/verify_release.py` 可只读复核随包清单，`tools/validate_portable.py` 可用已解压副本的内置解释器跑真实界面回归。
 
 打包工具按白名单生成四个 ZIP，复读每个条目并输出 SHA-256。源码版已包含本地 CUDA 组件，可用 `tools/build_cuda.py` 和 `tools/build_tensor.py` 配合 CUDA 12.8、MSVC 2022 重建基础库与配套扩展。`tools/benchmark.py` 测跟踪与预测，`tools/compare_curves.py` 逐镜头比较 68 路曲线，`tools/compare_products.py` 跨独立解释器核对两端的参数、网格与渲染，`tools/benchmark_alternating.py` 交替运行当前版本与指定的可信源码副本，`tools/benchmark_signatures.py` 测切换 GMR 相机输入的开销，`tools/benchmark_cuda_sharing.py` 在另备的 CUDA 版 PyTorch 测试环境中检查显存共用与取消，`tools/benchmark_repair.py` 对照 CUDA 单镜头修正的两种执行方式，`tools/benchmark_render.py` 和 `tools/benchmark_export.py` 测渲染与整片编码，`tools/verify_markers.py` 可复核长片测试音轨的同步情况。用 `tools/benchmark_refine.py`、`tools/benchmark_fit_terms.py` 和 `tools/benchmark_fit_windows.py` 复查求解精度、损失梯度和分块边界。若要附带图文手册和演示视频，先使用审阅过的示例截图运行 `tools/manual.py` 和 `tools/demo.py`，再给 `tools/portable.py` 传入 `--guide-dir` 指向这两个成品的目录。第三方声明和修改记录见 [NOTICE.md](NOTICE.md)。
+
+### Comfy Registry 发布检查
+
+在干净的 Git 检出目录中，使用独立环境的 [Comfy CLI](https://docs.comfy.org/registry/publishing)。发布者、版本和依赖见 `pyproject.toml`。运行下面三步只做本地校验。
+
+```powershell
+$env:GIT_CONFIG_COUNT = "1"
+$env:GIT_CONFIG_KEY_0 = "core.quotepath"
+$env:GIT_CONFIG_VALUE_0 = "false"
+comfy --skip-prompt --no-enable-telemetry node validate
+comfy --skip-prompt --no-enable-telemetry node pack
+python tools/verify_registry.py node.zip --tag v1.6.0
+```
+
+正式 GitHub Release 触发 `.github/workflows/publish_action.yml`。工作流先核对标签与文件清单，再用 Comfy 官方 Action 提交。仅仓库管理员需要配置发布密钥。平台审核和 Manager 收录状态以 [Registry](https://registry.comfy.org/nodes/gnm-t8) 为准。
 
 ## 作者与资源
 

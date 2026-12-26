@@ -112,12 +112,24 @@ def isolate(run):
 
 def package_version(package):
     """Log the tested versions without importing plugins into the test driver."""
+    package = node_root(package)
     tree = ast.parse((package / "__init__.py").read_text("utf-8-sig"))
     for statement in tree.body:
         if (isinstance(statement, ast.Assign) and isinstance(statement.value, ast.Constant)
                 and any(isinstance(t, ast.Name) and t.id == "__version__" for t in statement.targets)):
             return statement.value.value
     return None
+
+
+def node_root(package):
+    """Registry keeps a root entry point. Release ZIP has a flattened node."""
+    inner = package / "ComfyUI_GNM"
+    return inner if (inner / "nodes.py").is_file() else package
+
+
+def host_plugin(host):
+    folder = host / "custom_nodes"
+    return folder / ("gnm-t8" if (folder / "gnm-t8").is_dir() else "ComfyUI_GNM")
 
 
 def prepare(args, run):
@@ -133,7 +145,8 @@ def prepare(args, run):
             shutil.copy2(item, copy)
     for folder in ("user", "input", "output", "models/gnm", "custom_nodes"):
         (copy / folder).mkdir(parents=True)
-    plugin = copy / "custom_nodes/ComfyUI_GNM"
+    nested = node_root(args.package) != args.package
+    plugin = copy / "custom_nodes" / ("gnm-t8" if nested else "ComfyUI_GNM")
     shutil.copytree(args.package, plugin, ignore=IGNORE)
     if not (plugin / "gnmstudio").is_dir() and args.package.resolve() == ROOT / "ComfyUI_GNM":
         shutil.copytree(ROOT / "gnmstudio", plugin / "gnmstudio", ignore=IGNORE)
@@ -163,8 +176,11 @@ def prepare(args, run):
         if args.cuda_host:
             (run / "cuda-host").touch()
     shutil.copytree(plugin / "example_workflows", copy / "user/default/workflows")
-    for path in (plugin / "extras").glob("*.json"):
-        shutil.copy2(path, copy / "user/default/workflows")
+    for path in (node_root(plugin) / "extras").glob("*.json"):
+        dest = copy / "user/default/workflows" / path.name
+        if dest.exists() and dest.read_bytes() != path.read_bytes():
+            raise ValueError("Conflicting workflow " + path.name)
+        shutil.copy2(path, dest)
     roots = [args.models.resolve()]
     fixture = run / "模型 副本"
     for group in ("v4_0/openxr/mapper", "v4_0/glr/edge_xxs"):
@@ -178,6 +194,19 @@ def prepare(args, run):
             shutil.copy2(folder / name, local / name)
         if group.endswith("edge_xxs"):
             (local / "000-other-export.tflite").write_bytes(b"test only: unrelated data")
+            # The isolated model selection cannot borrow YuNet from "auto".
+            # Exercise the same external layout as a clean Registry install.
+            aux = Path("opencv/yunet/face_detection_yunet_2023mar.onnx")
+            candidates = [roots[0] / aux, roots[0] / aux.name, roots[0] / "yunet" / aux.name,
+                          roots[0].parent / aux if roots[0].name == "v4_0" else roots[0] / "GNM-Comfy" / aux]
+            install = roots[0].parent
+            if (roots[0].name.casefold() == "models" and (install / "gnm-release.json").is_file()
+                    and (install / "GNM-Studio.exe").is_file()):
+                candidates.append(install / "gnmstudio/yunet" / aux.name)
+            original = next((p for p in candidates if p.is_file()), None)
+            if original is not None:
+                (fixture / aux).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(original, fixture / aux)
     if fixture.exists():
         roots.append(fixture)
     (copy / "extra_model_paths.yaml").write_text(json.dumps({
@@ -203,7 +232,7 @@ def prepare(args, run):
                         "-c:v", "copy", "-c:a", "aac", str(copy / "input" / target)], check=True)
     if args.media:
         make_media(args.ffmpeg, video, copy / "input")
-    if args.repair or (args.serve and (plugin / "extras/06_RepairShot.json").is_file()):
+    if args.repair or (args.serve and (node_root(plugin) / "extras/06_RepairShot.json").is_file()):
         # The two licensed synthetic people change sides at the cut. First
         # track the left face in both shots, then correct only the second.
         subprocess.run([args.ffmpeg, "-nostdin", "-loglevel", "error", "-i", str(video),
@@ -268,7 +297,7 @@ def serve(run, port):
         sys.argv.append("--deterministic")
     sys.argv.append("--disable-all-custom-nodes")
     if not (run / "native-only").exists():
-        sys.argv.extend(["--whitelist-custom-nodes", "ComfyUI_GNM"])
+        sys.argv.extend(["--whitelist-custom-nodes", host_plugin(host).name])
         if (host / "custom_nodes/GNMSamplerFixture").is_dir():
             sys.argv.append("GNMSamplerFixture")
     runpy.run_path(str(host / "main.py"), run_name="__main__")
@@ -280,7 +309,7 @@ class Queue:
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         self.run = run
         self.host = run / "host"
-        self.plugin = self.host / "custom_nodes/ComfyUI_GNM"
+        self.plugin = host_plugin(self.host)
         self.files = self.host / "output/GNM"
         self.process = process
         self.client = str(uuid.uuid4())
@@ -365,8 +394,9 @@ class Queue:
         return self.descriptions[name]
 
     def workflow(self, number):
-        group = "extras" if number >= 5 else "example_workflows"
-        path = next((self.plugin / group).glob(f"{number:02d}_*.json"))
+        path = next((self.plugin / "example_workflows").glob(f"{number:02d}_*.json"), None)
+        if path is None:
+            path = next((node_root(self.plugin) / "extras").glob(f"{number:02d}_*.json"))
         return json.loads(path.read_text("utf8"))
 
     def prompt(self, number):
@@ -1804,8 +1834,12 @@ def main():
         parser.error("--sampler-only cannot be combined with independent full-queue checks")
     if not __debug__:
         parser.error("Do not disable assertions with -O when running this acceptance test")
-    if not all((args.package / name).is_file() for name in ("__init__.py", "nodes.py", "host.py")):
-        parser.error("--package must be the ComfyUI_GNM directory")
+    if (not (args.package / "__init__.py").is_file() or
+            not all((node_root(args.package) / name).is_file() for name in ("__init__.py", "nodes.py", "host.py"))):
+        parser.error("--package must be the ComfyUI_GNM directory or an extracted Registry package")
+    if node_root(args.package) != args.package and any(
+            (args.package / name).exists() for name in ("models", "work", "release", "runtime", "data", ".venv")):
+        parser.error("--package must be a clean package, not a development workspace")
     if args.runs.resolve().is_relative_to(args.package.resolve()):
         parser.error("--runs must be outside the plugin directory")
     if not 0 <= args.loops <= 200000 // 150:

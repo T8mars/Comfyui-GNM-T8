@@ -35,7 +35,9 @@
       ],
       "title": "头部模型  ·  Head",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -82,7 +84,9 @@
       ],
       "title": "01  /  选择角色卡",
       "properties": {
-        "Node name for S&R": "GNMLoadTake"
+        "Node name for S&R": "GNMLoadTake",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "output/GNM",
@@ -133,7 +137,9 @@
       ],
       "title": "02  /  选择帧与机位",
       "properties": {
-        "Node name for S&R": "GNMToMesh"
+        "Node name for S&R": "GNMToMesh",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         -1,

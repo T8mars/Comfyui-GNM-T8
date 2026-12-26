@@ -14,6 +14,9 @@ import numpy as np
 from gnmstudio import aux_assets
 
 BUNDLED = Path(__file__).resolve().parent / "body_assets"
+_library = BUNDLED.parents[1] / "models/opencv/body_assets"
+if all((_library / aux_assets.WEIGHTS[k].name).is_file() for k in aux_assets.BODY):
+    BUNDLED = _library
 _KEYS = {aux_assets.WEIGHTS[k].name: k for k in aux_assets.BODY}
 MODELS = {name: (aux_assets.WEIGHTS[k].size, aux_assets.WEIGHTS[k].sha256)
           for name, k in _KEYS.items()}

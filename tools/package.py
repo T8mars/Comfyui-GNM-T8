@@ -3,13 +3,16 @@ from pathlib import Path
 import argparse, hashlib, sys, os, shutil, tempfile, zipfile
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from gnmstudio import assets
+from gnmstudio import assets, aux_assets
 OUT=ROOT/'release'
 APP=OUT/'GNM-Studio'
 NODE=OUT/'ComfyUI_GNM'
 DOCS=('README.md','中文使用说明.md','NOTICE.md','check.py','requirements.txt','requirements-fit.txt','requirements-lock.txt',
       'COPYING-FFmpeg.txt','gnm_update.py','setup_studio.py','setup-studio.cmd')
 DEMO=('scene.json','source.mp4','card.npz','take.npz','original.npz','role.npz','portrait.jpg','CREDITS.txt')
+REGISTRY=('pyproject.toml','.comfyignore','.github/workflows/publish_action.yml','docs/gnm.png','docs/gnm-studio.png')
+PRACTICE=('练习说明.txt','素材/portrait.png','素材/audio-test.mp4','素材/performance.mp4',
+          '素材/dual.mp4','素材/LICENSE.txt','素材/CREDITS.txt')
 EXT={'.md','.py','.cs','.txt','.json','.npy','.npz','.dll','.onnx','.cu','.cuh','.cpp','.ico'}
 IGNORE={'__pycache__','.git','.venv','.pytest_cache','.idea','.vscode','.codex','.aws','.agents'}
 BANNED={'roadmap.md','studio.json','diagnostics.txt','.env','direct_url.json','sitecustomize.py','usercustomize.py'}
@@ -23,10 +26,25 @@ def tree(folder,runtime=False):
                                                      'examples/Body-Occlusion.mp4','examples/Body-Zoom.mp4'}:
                 yield p
             continue
+        if folder.name=='ComfyUI_GNM':
+            practice=folder/'examples/Workflow-Media'
+            if p.is_relative_to(practice):
+                if p.relative_to(practice).as_posix() in PRACTICE: yield p
+                continue
+            if p==folder/'pyproject.toml':
+                yield p
+                continue
         if runtime or p.name=='LICENSE' or p.suffix in EXT: yield p
 WEIGHTS={'.onnx','.tflite','.safetensors','.pt','.pth','.ckpt','.gguf','.bin'}
 def source():
-    yield from (ROOT/f for f in (*DOCS,'.gitignore','__init__.py'))
+    yield from (ROOT/f for f in (*DOCS,'.gitignore','__init__.py',*REGISTRY))
+    yield from (ROOT/'examples/Workflow-Media'/name for name in PRACTICE)
+    flows=sorted((ROOT/'example_workflows').glob('*.json'))
+    if len(flows)!=8: raise ValueError('Expected eight root workflows')
+    for p in flows:
+        original=ROOT/'ComfyUI_GNM'/('example_workflows' if p.name[:2]<='04' else 'extras')/p.name
+        if original.read_bytes()!=p.read_bytes(): raise ValueError('Stale workflow '+p.name)
+        yield p
     for d in ('gnmstudio','ComfyUI_GNM','desktop','tools','tests'):
         for p in tree(ROOT/d):
             if p.suffix.casefold() not in WEIGHTS: yield p
@@ -36,13 +54,20 @@ def desktop():
     guide=('中文使用说明.html','GNM-Demo.mp4')
     if any((APP/f).is_file() for f in guide):
         yield from (APP/f for f in guide)
-    for d in ('gnmstudio','desktop'): yield from tree(APP/d)
+    for d in ('gnmstudio','desktop'):
+        for path in tree(APP/d):
+            if path.suffix.casefold() not in WEIGHTS: yield path
     yield from tree(APP/'runtime',True)
     for key,rel in assets.REL.items():
         for name,sha in assets.files_for(key).items():
             model=APP/'models'/'v4_0'/rel/name
             if assets.digest(assets.signature(model))!=sha: raise ValueError('Model mismatch '+str(model))
             yield model
+    for key, spec in aux_assets.WEIGHTS.items():
+        model = APP/'models'/aux_assets.relative(key)
+        if assets.digest(assets.signature(model))!=spec.sha256:
+            raise ValueError('Auxiliary model mismatch '+str(model))
+        yield model
     demo=APP/'data/projects/First-Take'
     for name in DEMO:
         path=demo/name

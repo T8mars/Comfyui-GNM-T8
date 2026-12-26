@@ -62,7 +62,7 @@ class PhotoReview:
         title = tk.Frame(win, bg=ui.PANEL)
         title.pack(fill="x")
         ui.label(title, "整理参考照片", size=13, bold=True).pack(side="left")
-        self.summary = ui.label(title, fg=ui.TEAL)
+        self.summary = ui.label(title, fg=ui.ACCENT)
         self.summary.pack(side="right")
         ui.label(win, "点照片预览，勾选要保留的照片。误差是原三维结果与定位关键点的中位距离，单位为像素。",
                  size=8, fg=ui.SUB).pack(fill="x", pady=(5, 9))
@@ -76,7 +76,7 @@ class PhotoReview:
         style = ttk.Style(win)
         style.configure("Photos.Treeview", background=ui.BG, fieldbackground=ui.BG, foreground=ui.TEXT,
                         bordercolor=ui.LINE, lightcolor=ui.LINE, darkcolor=ui.LINE, rowheight=px(26))
-        style.map("Photos.Treeview", background=[("selected", ui.DEEP)], foreground=[("selected", ui.TEAL)])
+        style.map("Photos.Treeview", background=[("selected", ui.DEEP)], foreground=[("selected", ui.ACCENT)])
         style.configure("Photos.Treeview.Heading", background=ui.SOFT, foreground=ui.SUB, relief="flat",
                         font=(ui.FONT, 8), bordercolor=ui.LINE, lightcolor=ui.SOFT, darkcolor=ui.SOFT)
         style.map("Photos.Treeview.Heading", background=[("active", ui.SOFT)])
@@ -123,7 +123,7 @@ class PhotoReview:
         self.submit.pack(side="right")
         ui.button(win, "取消", win.destroy, "subtle").pack(side="right", padx=8)
         self.mode = studio.vars["mode"].get()
-        self.note = ui.label(win, fg=ui.TEAL, size=8)
+        self.note = ui.label(win, fg=ui.ACCENT, size=8)
         self.note.pack(side="left")
         self.redraw()
 
@@ -140,7 +140,7 @@ class PhotoReview:
         for i, ix in enumerate(self.order[start:start+self.PAGE], start):
             idx = int(ix)
             checked = bool(self.keep[idx])
-            image = ui.glyph(tree, "check" if checked else "unchecked", ui.TEAL if checked else ui.MUTED)
+            image = ui.glyph(tree, "check" if checked else "unchecked", ui.ACCENT if checked else ui.MUTED)
             status = int(self.valid[idx])
             text = "未分析" if status < 0 else "未检出" if not status else (
                 "有效" if self.studio.take is not None else "已定位")
@@ -159,7 +159,7 @@ class PhotoReview:
         ui.enabled(self.submit, bool(total))
         self.summary.configure(text=f"保留 {total} / {self.count} 张")
         self.note.configure(text=f"按「{self.mode}」重新计算三维结果" if total else "请至少保留一张照片",
-                            fg=ui.TEAL if total else ui.WARN)
+                            fg=ui.ACCENT if total else ui.WARN)
         self.focus_row()
 
     def selected(self, _evt):

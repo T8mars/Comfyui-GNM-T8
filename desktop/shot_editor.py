@@ -75,7 +75,7 @@ class ShotEditor:
         title = tk.Frame(win, bg=ui.PANEL)
         title.pack(fill="x")
         ui.label(title, "镜头边界", bold=True, size=13).pack(side="left")
-        self.summary = ui.label(title, fg=ui.TEAL)
+        self.summary = ui.label(title, fg=ui.ACCENT)
         self.summary.pack(side="right")
         ui.label(win, "切点是新镜头的第一帧。比较相邻画面，在右图所示帧添加或删除切点。",
                  size=8, fg=ui.SUB).pack(fill="x", pady=(5, 10))
@@ -86,7 +86,7 @@ class ShotEditor:
             box = tk.Frame(body, bg=ui.STAGE, width=self.size[0], height=self.size[1]+px(25))
             box.pack(side="left", padx=(0, 6))
             box.pack_propagate(False)
-            title = ui.label(box, size=8, fg=ui.TEAL if i else ui.SUB, bg=ui.SOFT, anchor="center")
+            title = ui.label(box, size=8, fg=ui.ACCENT if i else ui.SUB, bg=ui.SOFT, anchor="center")
             title.pack(fill="x", ipady=2)
             self.captions.append(title)
             image = ui.label(box, size=8, fg=ui.SUB, anchor="center")
@@ -104,7 +104,7 @@ class ShotEditor:
         self.forward.pack(side="right")
         scrollbar = ttk.Scrollbar(right, orient="vertical")
         self.list = tk.Listbox(right, width=1, height=1, bd=0, highlightthickness=0,
-                               bg=ui.BG, fg=ui.TEXT, selectbackground=ui.DEEP, selectforeground=ui.TEAL,
+                               bg=ui.BG, fg=ui.TEXT, selectbackground=ui.DEEP, selectforeground=ui.ACCENT,
                                font=(ui.FONT, 9), relief="flat", activestyle="none", exportselection=False,
                                yscrollcommand=scrollbar.set)
         scrollbar.configure(command=self.list.yview)
@@ -145,7 +145,7 @@ class ShotEditor:
                  size=8, fg=ui.SUB, justify="left").pack(fill="x", pady=(0, 9))
         ui.button(win, "保存设置", self.save, "primary").pack(side="right")
         ui.button(win, "取消", win.destroy, "subtle").pack(side="right", padx=8)
-        ui.label(win, f"当前选段   第 {self.first+1}–{self.stop} 帧", size=8, fg=ui.TEAL).pack(side="left")
+        ui.label(win, f"当前选段   第 {self.first+1}–{self.stop} 帧", size=8, fg=ui.ACCENT).pack(side="left")
         self.show(self.frame)
 
     def dispose(self, event):
@@ -255,7 +255,7 @@ class ShotEditor:
             del self.history[:-16]
             self.cuts = value
         self.show(self.frame)
-        self.note.configure(text=message, fg=ui.TEAL)
+        self.note.configure(text=message, fg=ui.ACCENT)
 
     def copy_result(self):
         # A partial track contains no observations before or after its span.

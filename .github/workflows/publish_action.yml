@@ -1,0 +1,46 @@
+name: Publish GNM to Comfy Registry
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gnm-registry-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v') && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DO_NOT_TRACK: "1"
+      COMFY_NO_TELEMETRY: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PYTHONUTF8: "1"
+      # Keep Chinese practice files intact when comfy-cli reads git ls-files.
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: core.quotepath
+      GIT_CONFIG_VALUE_0: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check the exact Manager package and release tag
+        run: |
+          python3 -m venv "$RUNNER_TEMP/gnm-registry"
+          source "$RUNNER_TEMP/gnm-registry/bin/activate"
+          python -m pip install 'comfy-cli==1.33.0'
+          comfy --skip-prompt --no-enable-telemetry node validate
+          comfy --skip-prompt --no-enable-telemetry node pack
+          python tools/verify_registry.py node.zip --tag "$GITHUB_REF_NAME"
+          mv node.zip "$RUNNER_TEMP/gnm-registry-checked.zip"
+      - name: Publish the GitHub Release to Comfy Registry
+        uses: Comfy-Org/publish-node-action@d2366e7abb6ab16f3bb03e3520ae25c8cf749bc9
+        with:
+          skip_checkout: "true"
+          personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}

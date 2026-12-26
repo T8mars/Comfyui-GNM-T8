@@ -53,7 +53,7 @@ def verify(path, output=None, *, full=False):
     with zipfile.ZipFile(path) as z:
         names=z.namelist()
         required=['gnmstudio/'+file for file in (
-            'api.py','assets.json','cuda/gnm_cuda.dll','cuda/EULA-NVIDIA.txt','cuda/runtime.json',
+            'api.py','routing_types.py','assets.json','cuda/gnm_cuda.dll','cuda/EULA-NVIDIA.txt','cuda/runtime.json',
             'cuda/tensor_runtime.json','cuda/tensor.py','cuda/gnm_tensor.dll','cuda/tensor_kernels.cu','cuda/kernels.cu','cuda/exact_ops.cuh',
             'cuda/landmarks.py','render_queue.py','live_profile.py','animation.py','animation_clock.py','motion_sync.py','repair.py','fit_video.py','device_benchmark.py','mirror_vertices.npy','mirror_v4.npy',
             'yunet/LICENSE','_google/LICENSE','_google/NOTICE.txt')]
@@ -103,6 +103,13 @@ def verify(path, output=None, *, full=False):
                    or PurePosixPath(n).name.casefold() in {'gnm_head.npz','gnm_body.npz','gnm_openxr_head.npz','python3.dll','python312.dll'}
                    for n in names):
                 raise ValueError('Unexpected weight or Python runtime outside desktop offline archive')
+            required += ['pyproject.toml', 'examples/Workflow-Media/练习说明.txt',
+                         'examples/Workflow-Media/素材/LICENSE.txt', 'examples/Workflow-Media/素材/CREDITS.txt']
+            required += ['examples/Workflow-Media/素材/'+f for f in ('portrait.png','performance.mp4','dual.mp4','audio-test.mp4')]
+            if top=='GNM':
+                required += ['.comfyignore','.github/workflows/publish_action.yml','docs/gnm.png','docs/gnm-studio.png']
+            if len([f for f in names if f.startswith(prefix+'example_workflows/') and f.endswith('.json')]) != 8:
+                raise ValueError('Missing top-level example workflows')
             node='ComfyUI_GNM/' if top=='GNM' else ''
             required+=[node+n for n in ('__init__.py','cache.py','nodes.py','extras/05_LongVideo.json','extras/06_RepairShot.json',
                        'extras/07_Animation.json','extras/08_ResumeTake.json',
@@ -165,11 +172,11 @@ def verify(path, output=None, *, full=False):
                 up.inspect_archive(path,item,{**info,"version":"0.0.0"})
         if offline:
             hashes.update({
-                prefix+'gnmstudio/yunet/face_detection_yunet_2023mar.onnx':
+                prefix+'models/opencv/yunet/face_detection_yunet_2023mar.onnx':
                     '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4',
-                prefix+'desktop/body_assets/person_detection_mediapipe_2023mar.onnx':
+                prefix+'models/opencv/body_assets/person_detection_mediapipe_2023mar.onnx':
                     '47fd5599d6fa17608f03e0eb0ae230baa6e597d7e8a2c8199fe00abea55a701f',
-                prefix+'desktop/body_assets/pose_estimation_mediapipe_2023mar.onnx':
+                prefix+'models/opencv/body_assets/pose_estimation_mediapipe_2023mar.onnx':
                     '9d89c599319a18fb7d2e28451a883476164543182bafca5f09eb2cf767ed2f3f',
             })
         models=[n for n in names if n.startswith(prefix+'models/')]
@@ -180,7 +187,7 @@ def verify(path, output=None, *, full=False):
                                  ('gmr','gmr/vit_large'),('mapper','openxr/mapper')]:
                 for file,expected in manifest[group]['checks'].items():
                     hashes[prefix+'models/v4_0/'+folder+'/'+file]=expected
-            if len(models)!=11 or not set(models)<=hashes.keys():raise ValueError('Model set incomplete')
+            if len(models)!=14 or not set(models)<=hashes.keys():raise ValueError('Model set incomplete')
         elif models: raise ValueError('Models found outside desktop archive')
         if offline and {n for n in names if n.casefold().endswith('.onnx')}!={n for n in hashes if n.endswith('.onnx')}:
             raise ValueError('Unexpected auxiliary model')

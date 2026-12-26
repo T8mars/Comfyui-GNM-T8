@@ -114,7 +114,9 @@
       ],
       "title": "本地模型  ·  all",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -187,7 +189,9 @@
       ],
       "title": "03  /  分段解码，整段跟踪",
       "properties": {
-        "Node name for S&R": "GNMAnalyzeVideo"
+        "Node name for S&R": "GNMAnalyzeVideo",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         8,
@@ -236,7 +240,9 @@
       ],
       "title": "保存整段三维参数",
       "properties": {
-        "Node name for S&R": "GNMSaveTake"
+        "Node name for S&R": "GNMSaveTake",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "video_source",
@@ -278,7 +284,9 @@
       ],
       "title": "本地模型  ·  shape",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -343,7 +351,9 @@
       ],
       "title": "04  /  逐帧渲染并保留音轨",
       "properties": {
-        "Node name for S&R": "GNMRenderVideo"
+        "Node name for S&R": "GNMRenderVideo",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "clay",

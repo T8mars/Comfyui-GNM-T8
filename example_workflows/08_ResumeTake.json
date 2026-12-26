@@ -35,7 +35,9 @@
       ],
       "title": "01  /  最近一次 animation_source 表演",
       "properties": {
-        "Node name for S&R": "GNMLoadTake"
+        "Node name for S&R": "GNMLoadTake",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "output/GNM",
@@ -115,7 +117,9 @@
       ],
       "title": "仅加载形状和表情数据",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -195,7 +199,9 @@
       ],
       "title": "03  /  取第 5 至 24 帧并匹配原片",
       "properties": {
-        "Node name for S&R": "GNMTakeRange"
+        "Node name for S&R": "GNMTakeRange",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "frames",
@@ -250,7 +256,9 @@
       ],
       "title": "04  /  轻微微笑并平滑表演",
       "properties": {
-        "Node name for S&R": "GNMEditRetarget"
+        "Node name for S&R": "GNMEditRetarget",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         1,
@@ -329,7 +337,9 @@
       ],
       "title": "05  /  原片叠加和音轨同步",
       "properties": {
-        "Node name for S&R": "GNMRenderVideo"
+        "Node name for S&R": "GNMRenderVideo",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "overlay",
@@ -435,7 +445,9 @@
       ],
       "title": "另存选段  ·  保留原参数",
       "properties": {
-        "Node name for S&R": "GNMSaveTake"
+        "Node name for S&R": "GNMSaveTake",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "resumed",

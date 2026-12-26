@@ -4,7 +4,7 @@ Inputs to --screens are 1920x1080 window captures and the two smaller
 13-photos and 14-shots dialog captures. --body is the clothed
 Body example. --node is the 15 second depth video from 05 with First-Take.
 --dual, --before and --after optionally show the two solved tracks from 06.
-For 1.5, add --quality and --node-output. Use 16-review, 17-quality and
+For 1.6, add --quality and --node-output. Use 16-review, 17-quality and
 19-gesture captures along with the existing screenshots. Use only reviewed
 images of the example, with no system paths or personal media.
 """
@@ -22,14 +22,14 @@ from gnmstudio import api
 from desktop.workflow import ffmpeg
 
 W,H,FPS=1920,1080,30
-BG='#0f151e'
-PANEL='#171f2b'
-WHITE='#edf4fa'
-SOFT='#abc0d4'
-MINT='#69e6c6'
-BLUE='#86baff'
-AMBER='#ffc581'
-LINE='#354453'
+BG='#fff7fb'
+PANEL='#ffffff'
+TEXT='#0f172a'
+SOFT='#475569'
+ACCENT='#be185d'
+BLUE='#3156c8'
+AMBER='#964309'
+LINE='#e8c4d4'
 FONT=Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts'
 SAMPLE=ROOT/'examples/First-Take'
 
@@ -37,7 +37,7 @@ SAMPLE=ROOT/'examples/First-Take'
 def face(px,bold):
     return ImageFont.truetype(str(FONT/('msyhbd.ttc' if bold else 'msyh.ttc')),px)
 
-def label(im,x,y,text,px=28,color=WHITE,bold=False,anchor='lm'):
+def label(im,x,y,text,px=28,color=TEXT,bold=False,anchor='lm'):
     d=ImageDraw.Draw(im)
     f=face(px,bold)
     edge=d.textbbox((x,y),text,font=f,anchor=anchor)
@@ -47,7 +47,7 @@ def label(im,x,y,text,px=28,color=WHITE,bold=False,anchor='lm'):
 def canvas():
     return Image.new('RGB',(W,H),BG)
 
-def bar(im,x1,y,x2,pct,color=MINT):
+def bar(im,x1,y,x2,pct,color=ACCENT):
     d=ImageDraw.Draw(im)
     d.rounded_rectangle((x1,y-3,x2,y+3),3,LINE)
     end=int(x1+(x2-x1)*pct)
@@ -68,8 +68,8 @@ def paste(im,src,rect,r=12,matte=PANEL):
 
 def chapter(num,headline,tag):
     im=canvas()
-    label(im,88,77,f'{num:02}',38,MINT,True)
-    label(im,185,75,headline,42,WHITE,True)
+    label(im,88,77,f'{num:02}',38,ACCENT,True)
+    label(im,185,75,headline,42,TEXT,True)
     label(im,1832,80,tag,26,SOFT,False,'rm')
     ImageDraw.Draw(im).line((88,141,1832,141),LINE,2)
     return im
@@ -86,8 +86,8 @@ def still(im,seconds):
 def screen(src,title,desc,num,seconds=4):
     im=canvas()
     paste(im,src,(160,35,1600,900),14,BG)
-    label(im,160,1001,num,30,MINT,True)
-    label(im,246,1000,title,34,WHITE,True)
+    label(im,160,1001,num,30,ACCENT,True)
+    label(im,246,1000,title,34,TEXT,True)
     label(im,1760,1000,desc,28,SOFT,False,'rm')
     yield from still(im,seconds)
 
@@ -95,11 +95,11 @@ def opening(e,template):
     im=canvas()
     badge=Image.open(ROOT/'desktop/gnm.ico').convert('RGBA').resize((94,94),Image.Resampling.LANCZOS)
     im.paste(badge,(112,190),badge)
-    label(im,236,235,'1.5.0    /    WINDOWS   x64     ·     By:T8star',28,MINT,True)
-    label(im,105,412,'GNM Studio',106,WHITE,True)
-    label(im,116,551,'从人像到三维表演',55,WHITE,True)
+    label(im,236,235,'1.6.0    /    WINDOWS   x64     ·     By:T8star',28,ACCENT,True)
+    label(im,105,412,'GNM Studio',106,TEXT,True)
+    label(im,116,551,'从人像到三维表演',55,TEXT,True)
     label(im,118,671,'重建头型    /    编辑动作    /    导出动画',30,SOFT)
-    label(im,118,876,'另含独立节点包   ComfyUI_GNM',28,MINT,True)
+    label(im,118,876,'原生节点   /   gnm-t8     ·     t8star',28,ACCENT,True)
     for i in range(4*FPS):
         x=i/(4*FPS-1)
         yaw=-42+76*(1-math.cos(math.pi*x))*.5
@@ -121,12 +121,12 @@ def compare(e,t,role1,role2):
         im=base.copy()
         for x,rgb in zip(xs,(src,e.render(a,i,width=560,height=700)[0],e.render(b,i,width=560,height=700)[0])):
             paste(im,rgb,(x,246,560,700))
-        label(im,88,1003,'镜头 0'+str(1+int(t.shots[i])),26,MINT,True)
+        label(im,88,1003,'镜头 0'+str(1+int(t.shots[i])),26,ACCENT,True)
         label(im,1832,1003,f'{i+1:03}  /  150 帧',25,SOFT,False,'rm')
         for j in range(3):
             view=im.copy()
             bar(view,265,1005,1555,(i*3+j)/449)
-            ImageDraw.Draw(view).line((1125,995,1125,1015),WHITE,2)
+            ImageDraw.Draw(view).line((1125,995,1125,1015),TEXT,2)
             yield view
         shots+=1
     assert shots==150
@@ -144,8 +144,8 @@ def motion(e,template):
     data=np.array(c['values'])
     base=chapter(6,'局部表情与 OpenXR 曲线','68 路具名通道   /   JSON  ·  CSV')
     names=['lip_corner_puller_l','jaw_drop','eyes_closed_l']
-    colors=[MINT,BLUE,AMBER]
-    label(base,975,250,'模板头   /   添加微笑、张口和眨眼',31,WHITE,True)
+    colors=[ACCENT,BLUE,AMBER]
+    label(base,975,250,'模板头   /   添加微笑、张口和眨眼',31,TEXT,True)
     selected=[]
     for j,(label_cn,key,col) in enumerate(zip(['左嘴角','张颌','左眼闭合'],names,colors)):
         signal=data[:,c['names'].index(key)]
@@ -164,11 +164,11 @@ def motion(e,template):
         im.paste(Image.fromarray(rgb),(65,184),Image.fromarray(np.uint8(np.clip(mask,0,1)*255)))
         x=976+round(t[i]*840)
         d=ImageDraw.Draw(im)
-        d.line((x,375,x,900),WHITE,1)
+        d.line((x,375,x,900),TEXT,1)
         for j,(col,signal) in enumerate(zip(colors,selected)):
             y=467+212*j-float(signal[i])*84
             d.ellipse((x-6,y-6,x+6,y+6),col)
-            label(im,1816,337+212*j,f'{signal[i]:.3f}',27,WHITE,False,'rm')
+            label(im,1816,337+212*j,f'{signal[i]:.3f}',27,TEXT,False,'rm')
         yield im
 
 def layers(e,t):
@@ -187,11 +187,11 @@ def layers(e,t):
 def body_screen(src):
     base=chapter(8,'全身手动摆姿','64 个关节   /   352 维体型与骨长')
     paste(base,src,(80,190,1240,804),14,BG)
-    label(base,1390,296,'挥手示例',42,MINT,True)
+    label(base,1390,296,'挥手示例',42,ACCENT,True)
     for i,words in enumerate(['选择左肘，调整局部旋转','用镜像姿势切换挥手方向','加载七分区 UV 图集','导出带贴图的 GLB 或 OBJ']):
         y=438+104*i
         label(base,1390,y,f'0{i+1}',21,SOFT,True)
-        label(base,1452,y,words,27,WHITE)
+        label(base,1452,y,words,27,TEXT)
     label(base,1390,907,'姿势 JSON 可单独保存',25,SOFT)
     yield from still(base,5)
 
@@ -203,16 +203,16 @@ def repair_scene(e,args):
         np.testing.assert_array_equal(getattr(before,attr)[:5],getattr(after,attr)[:5])
     assert np.all(before.boxes[5:,[0,2]].mean(1)<384) and np.all(after.boxes[5:,[0,2]].mean(1)>384)
     base=chapter(3,'双人画面中的目标修正','06 RepairShot   /   0.2 倍速')
-    label(base,90,221,'修正前',36,WHITE,True)
+    label(base,90,221,'修正前',36,TEXT,True)
     label(base,253,222,'两个镜头都定位到左侧人物',26,SOFT)
-    label(base,990,221,'修正后',36,MINT,True)
+    label(base,990,221,'修正后',36,ACCENT,True)
     label(base,1153,222,'在第二个镜头重新框选右侧人物',26,SOFT)
     for i,frame in enumerate(shot(args.dual)):
         im=base.copy()
         for x,t in ((90,before),(990,after)):
             rgb,_=e.render(t,i,mode='overlay',image=frame)
             paste(im,rgb,(x,290,840,525))
-        label(im,90,900,'镜头一   /   保留原始分析' if i<5 else '镜头二   /   只重算后五帧',32,MINT,True)
+        label(im,90,900,'镜头一   /   保留原始分析' if i<5 else '镜头二   /   只重算后五帧',32,ACCENT,True)
         label(im,1830,898,f'第 {i+1:02} 帧   /   10',26,SOFT,False,'rm')
         bar(im,90,978,1830,(i+1)/10)
         yield from still(im,.5)
@@ -222,15 +222,15 @@ def node_scene(node):
     schema={k['id']:k['type'] for k in graph['nodes']}
     assert [schema[n] for n in (1,2,4,7,8)]==['LoadVideo','Video Slice','GNMAnalyzeVideo','GNMRenderVideo','SaveVideo']
     base=chapter(10,'ComfyUI 原生视频队列','05 LongVideo   /   独立运行')
-    label(base,92,232,'工作流主链示意',28,MINT,True)
+    label(base,92,232,'gnm-t8     /     工作流主链',28,ACCENT,True)
     d=ImageDraw.Draw(base)
     for i,(node_id,desc) in enumerate([(1,'读取本地视频'),(2,'设置选段'),(4,'跟踪与预测'),(7,'逐帧渲染'),(8,'保存视频')]):
         x=92
         y=306+i*131
-        if i:d.line((x+40,y-38,x+40,y),MINT,3)
+        if i:d.line((x+40,y-38,x+40,y),ACCENT,3)
         d.rounded_rectangle((x,y,x+601,y+93),14,PANEL,outline=LINE,width=2)
-        label(base,x+24,y+46,'0'+str(i+1),25,MINT,True)
-        label(base,x+84,y+46,schema[node_id],24,WHITE,True)
+        label(base,x+24,y+46,'0'+str(i+1),25,ACCENT,True)
+        label(base,x+84,y+46,schema[node_id],24,TEXT,True)
         label(base,x+576,y+46,desc,24,SOFT,False,'rm')
     label(base,764,232,'原片',28,SOFT,True)
     label(base,1312,232,'宿主队列导出的深度视频',28,SOFT,True)
@@ -241,7 +241,7 @@ def node_scene(node):
         paste(im,a,(764,302,512,640))
         paste(im,b,(1312,302,512,640))
         label(im,764,991,'示例取前 8 秒，原速播放',24,SOFT)
-        label(im,1824,991,f'{counter/10:.1f} s',24,MINT,True,'rm')
+        label(im,1824,991,f'{counter/10:.1f} s',24,ACCENT,True,'rm')
         counter+=1
         yield from still(im,.1)
     assert counter==80
@@ -257,7 +257,7 @@ def gesture_scene(e):
     stage=body_stage.Stage(model,pose,None,take,(src,body_stage.stamp(src)))
     base=chapter(8,"从全身视频提取动作","96 帧   /   单人   /   24 fps")
     label(base,260,200,"原片与跟踪点",28,SOFT,True)
-    label(base,1054,200,"三维动作回放",28,MINT,True)
+    label(base,1054,200,"三维动作回放",28,ACCENT,True)
     label(base,220,1012,"视频动作   /   试用示例",25,SOFT)
     label(base,1700,1012,"默认关节平滑   ·   稳脚",25,SOFT,False,"rm")
     try:
@@ -289,7 +289,7 @@ def evidence_scene(engine, zoom):
     base = chapter(8, "变焦时识别后退" if zoom else "手脚被遮住时继续跟踪", "视频动作   /   深度与遮挡")
     stage = body_stage.Stage(model, pose, None, take, (file, body_stage.stamp(file)))
     label(base, 88, 200, "合成原片", 26, SOFT, True)
-    label(base, 605, 200, "侧视   /   相机补偿后" if zoom else "自动恢复的动作", 26, MINT, True)
+    label(base, 605, 200, "侧视   /   相机补偿后" if zoom else "自动恢复的动作", 26, ACCENT, True)
     label(base, 1282, 200, "骨盆前后位移" if zoom else "关节来源", 26, SOFT, True)
     draw = ImageDraw.Draw(base)
     draw.rounded_rectangle((1260, 251, 1830, 902), 20, PANEL)
@@ -308,7 +308,7 @@ def evidence_scene(engine, zoom):
         label(base, 1568, 330, "右侧", 24, SOFT)
         label(base, 1306, 823, "补间来自相邻帧的动作", 25, BLUE)
     label(base, 88, 979, "原片中的人物大小近似不变，背景逐渐放大。" if zoom else
-          "先挡住双腿，再挡住抬起的手臂。", 28, WHITE, True)
+          "先挡住双腿，再挡住抬起的手臂。", 28, TEXT, True)
     label(base, 1828, 982, "慢速回放   /   相对位置估计" if zoom else "遮挡处短暂停留，便于观察",
           24, SOFT, False, "rm")
     # 5 seconds for each exercise. Use a longer view of the two occlusions.
@@ -327,19 +327,19 @@ def evidence_scene(engine, zoom):
             draw = ImageDraw.Draw(im)
             if zoom:
                 label(im, 1306, 307, f"背景缩放    {take.camera_motion[i,0]:.3f} ×", 27, SOFT)
-                label(im, 1306, 366, f"{z[i]:+.1f} cm", 54, MINT, True)
+                label(im, 1306, 366, f"{z[i]:+.1f} cm", 54, ACCENT, True)
                 if i:
-                    draw.line(coords[:i+1], MINT, 5)
+                    draw.line(coords[:i+1], ACCENT, 5)
                 x, y = coords[i]
-                draw.ellipse((x-10, y-10, x+10, y+10), MINT)
+                draw.ellipse((x-10, y-10, x+10, y+10), ACCENT)
             else:
                 for k, joint in enumerate((13, 15, 25, 27)):
                     for side in (0, 1):
                         state = int(take.joint_source[i,joint+side])
                         x, y = 1306+262*side, 418+92*k
-                        label(im,x,y,("肘","腕","膝","踝")[k],30,WHITE,True)
+                        label(im,x,y,("肘","腕","膝","踝")[k],30,TEXT,True)
                         label(im,x+76,y,("观测","补间","保持","缺失")[state],30,
-                              (MINT,BLUE,AMBER,'#ff8a84')[state],True)
+                              (ACCENT,BLUE,AMBER,'#b91c1c')[state],True)
             bar(im, 88, 935, 1830, (i+1)/len(take))
             yield from still(im, count / FPS)
     finally:
@@ -350,7 +350,7 @@ def finish_scene(args):
     base=chapter(9,"Mitsuba  精渲","路径追踪   /   三点布光   /   线性 EXR")
     dialog=Image.open(args.screens/"17-quality.png").convert("RGB")
     paste(base,dialog,(96,213,526,610),14,BG)
-    label(base,110,890,"先渲染当前帧",31,MINT,True)
+    label(base,110,890,"先渲染当前帧",31,ACCENT,True)
     label(base,110,947,"再选序列或带原声的视频",26,SOFT)
     for x,name,title in [(677,"hd","青瓷   /   64 采样"),(1281,"fine","陶土   /   256 采样")]:
         path,=args.quality.glob(name+"_*"+"/preview.png")
@@ -360,25 +360,67 @@ def finish_scene(args):
     yield from still(base,6)
 
 
+def resume_assets(folder):
+    """Bind standard 07/08 assets by job. A second VFR run uses the same prefixes."""
+    folder=folder.resolve(strict=True)
+    patterns=("animation_source_*/take.npz", "resumed_*/take.npz", "animation_*/performance.glb",
+              "live2d_*/performance.motion3.json", "videos/resume_*.mp4")
+    if tuple(folder.parts[-3:])==("host","output","GNM"):
+        run=folder.parents[2]
+        jobs=[run/"07_animation.json",run/"08_resume.json"]
+    else:
+        jobs=[]
+    if any(p.is_file() for p in jobs):
+        if not all(p.is_file() for p in jobs):
+            raise ValueError("Missing 07 or 08 queue history")
+        def history(path):
+            job=json.loads(path.read_text("utf8"))
+            if job["status"]["status_str"]!="success":
+                raise ValueError(f"Unsuccessful job: {path.stem}")
+            return job["outputs"]
+        anim,resume=map(history,jobs)
+        movie,=resume["7"]["images"]
+        if movie["type"]!="output":
+            raise ValueError("Expected saved 08 output")
+        names=[anim["9"]["text"][0]+"/take.npz",resume["11"]["text"][0]+"/take.npz",
+               anim["10"]["text"][0]+"/performance.glb",anim["11"]["text"][0]+"/performance.motion3.json",
+               movie["subfolder"]+"/"+movie["filename"]]
+        paths=[]
+        for name,pattern in zip(names,patterns,strict=True):
+            parts=name.replace("\\","/").split("/")
+            if len(parts)!=3 or parts[0]!="GNM" or any(p in ("",".","..") or ":" in p for p in parts):
+                raise ValueError("Invalid relative GNM output")
+            item=Path(*parts[1:])
+            if not item.match(pattern):
+                raise ValueError("Unexpected job output: "+pattern)
+            paths.append(folder/item)
+    else:
+        paths=[]
+        for pattern in patterns:
+            matches=list(folder.glob(pattern))
+            if len(matches)!=1:
+                raise ValueError("Use the original queue directory or a single reviewed run for "+pattern)
+            paths.append(matches[0])
+    if not all(p.resolve().is_relative_to(folder) and p.is_file() for p in paths):
+        raise ValueError("Missing or external animation asset")
+    return tuple(paths)
+
+
 def resume_scene(folder):
     base=chapter(10,"继续编辑已保存的表演","07  Animation   →   08  ResumeTake")
-    source,=folder.glob("animation_source_*/take.npz")
-    resumed,=folder.glob("resumed_*/take.npz")
+    source,resumed,_,motion,src=resume_assets(folder)
     take=api.load_take(resumed)
     assert len(api.load_take(source))==30 and len(take)==20 and take.valid.all()
-    assert any(folder.glob("animation_*/performance.glb"))
-    motion,=folder.glob("live2d_*/performance.motion3.json")
     assert len(json.loads(motion.read_text("utf8"))["Curves"])==11
-    label(base,116,278,"07   导出动作资产",38,MINT,True)
+    label(base,116,278,"07   导出动作资产",38,ACCENT,True)
     label(base,116,365,"同一段视频，保存三种文件",28,SOFT)
     for i,(fmt,desc) in enumerate((("NPZ","三维表演参数"),("GLB","30 帧顶点动画"),("Live2D","11 路参数曲线"))):
         y=456+82*i
-        label(base,118,y,fmt,30,WHITE,True)
+        label(base,118,y,fmt,30,TEXT,True)
         label(base,335,y,desc,28,SOFT)
-    label(base,116,787,"08   取出其中 20 帧",38,MINT,True)
+    label(base,116,787,"08   取出其中 20 帧",38,ACCENT,True)
     label(base,116,874,"重新关联原片，调整微笑，另存为叠加视频",28,SOFT)
     label(base,1738,983,"宿主输出   /   0.5 倍速",25,SOFT,False,"rm")
-    src,=folder.glob("videos/resume_*.mp4")
     frames=0
     for rgb in shot(src):
         im=base.copy()
@@ -395,17 +437,17 @@ def updates_scene(screens):
     for x,filename in ((83,'26-update.png'),(987,'27-t8star.png')):
         with Image.open(screens/filename) as src:
             paste(im,src.convert("RGB"),(x,185,850,704),14,BG)
-    label(im,508,975,'开启自动下载后，下次启动安装',32,WHITE,True,'mm')
-    label(im,1412,975,'点击 By:T8star 查看或复制链接',32,MINT,True,'mm')
+    label(im,508,975,'开启自动下载后，下次启动安装',32,TEXT,True,'mm')
+    label(im,1412,975,'点击 By:T8star 查看或复制链接',32,ACCENT,True,'mm')
     yield from still(im,6)
 
 
 def closing():
     im=canvas()
-    label(im,960,275,'GNM Studio   /   ComfyUI_GNM',68,WHITE,True,'mm')
-    label(im,960,457,'桌面版点「打开示例」     ·     节点版从 01 Portrait 开始',38,MINT,True,'mm')
+    label(im,960,275,'GNM Studio   /   ComfyUI_GNM',68,TEXT,True,'mm')
+    label(im,960,457,'桌面版点「打开示例」     ·     节点版从 01 Portrait 开始',38,ACCENT,True,'mm')
     label(im,960,625,'操作步骤与设备选择见《中文使用说明》',30,SOFT,False,'mm')
-    label(im,960,745,'By:T8star     /     F1 → 软件更新',28,MINT,True,'mm')
+    label(im,960,745,'By:T8star     /     F1 → 软件更新',28,ACCENT,True,'mm')
     label(im,960,889,'合成人像素材    Google LLC · GNM Team    /    Apache License 2.0',24,SOFT,False,'mm')
     yield from still(im,4)
 
@@ -448,6 +490,8 @@ def scenes(args,e):
     yield '片尾',closing()
 
 def run(args):
+    if args.node_output:
+        resume_assets(args.node_output)
     out=args.output.resolve()
     if out.exists():raise FileExistsError(out)
     out.parent.mkdir(exist_ok=True,parents=True)

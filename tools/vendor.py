@@ -40,6 +40,15 @@ with ZipFile(IN) as z:
             dots="."*len(p.parts)
             src=re.sub(r"^([ \t]*)from gnm(?:\.([\w.]+))? import ",lambda m:m[1]+"from "+dots+(m[2] or "")+" import ",src,flags=re.M)
             src="# Adapted for GNM Studio: package-relative imports, 2026-12-23.\n"+src
+            if p.as_posix()=="prediction/fitter/routing.py":
+                src=src.replace("package-relative imports, 2026-12-23", "relative imports and static annotation parsing, 2026-12-26",1)
+                src=src.replace("import re\n","",1)
+                a=src.index("_KEY_ANNOTATION_PATTERN:")
+                src=src[:a]+src[src.index("\n\nclass Access(",a):]
+                a=src.index("    try:\n",src.index("def _is_key_type_annotation("))
+                b=src.index("  if field_type is Key",a)
+                src=src[:a]+("    from ....routing_types import key_annotation\n"
+                             "    return key_annotation(field_type, Key, globalns)\n")+src[b:]
             if p.as_posix()=="prediction/fitter/first_order_fitter.py":
                 src=src.replace("package-relative imports,", "package-relative imports and optional step adapter,",1)
                 anchor="  verbose: bool = pytree.field(default=False, pytree_node=False)\n"
@@ -54,4 +63,4 @@ with ZipFile(IN) as z:
                                 "model_bytes, options=litert_options, **runtime_options(litert_compiled_model)")
             data=src.encode("utf8")
         target.write_bytes(data)
-(OUT/"NOTICE.txt").write_text("Google GNM, Copyright Google LLC, Apache-2.0.\nhttps://github.com/google/GNM/tree/"+REV+"\nSelected runtime modules and fitter vertex groups. Local changes: package-relative imports, Windows Unicode runtime paths and an optional fitter step adapter.\n",encoding="utf8")
+(OUT/"NOTICE.txt").write_text("Google GNM, Copyright Google LLC, Apache-2.0.\nhttps://github.com/google/GNM/tree/"+REV+"\nSelected runtime modules and fitter vertex groups. Local changes: package-relative imports, Windows Unicode runtime paths, static routing annotation parsing and an optional fitter step adapter.\n",encoding="utf8",newline="\n")

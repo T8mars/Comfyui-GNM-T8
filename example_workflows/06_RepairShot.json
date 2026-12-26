@@ -116,7 +116,9 @@
       ],
       "title": "跟踪和预测  ·  共用模型",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -194,7 +196,9 @@
       ],
       "title": "02  /  首帧选择左侧人物",
       "properties": {
-        "Node name for S&R": "GNMAnalyzeVideo"
+        "Node name for S&R": "GNMAnalyzeVideo",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         2,
@@ -244,7 +248,9 @@
       ],
       "title": "保存修正前的参数",
       "properties": {
-        "Node name for S&R": "GNMSaveTake"
+        "Node name for S&R": "GNMSaveTake",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "dual_original",
@@ -286,7 +292,9 @@
       ],
       "title": "几何模型  ·  shape",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -351,7 +359,9 @@
       ],
       "title": "04  /  将修正结果叠加到原片",
       "properties": {
-        "Node name for S&R": "GNMRenderVideo"
+        "Node name for S&R": "GNMRenderVideo",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "overlay",
@@ -646,7 +656,9 @@
       ],
       "title": "03  /  第 7 帧选择右侧人物",
       "properties": {
-        "Node name for S&R": "GNMAnalyzeVideo"
+        "Node name for S&R": "GNMAnalyzeVideo",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         2,
@@ -696,7 +708,9 @@
       ],
       "title": "保存修正后的参数",
       "properties": {
-        "Node name for S&R": "GNMSaveTake"
+        "Node name for S&R": "GNMSaveTake",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "dual_corrected",

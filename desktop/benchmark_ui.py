@@ -102,7 +102,7 @@ def result(studio, data, pending):
     title = tk.Frame(pop, bg=ui.PANEL)
     title.pack(fill="x")
     ui.label(title, "本机测速", size=13, bold=True).pack(side="left")
-    ui.label(title, "建议使用 "+(name if choice=="CUDA" else choice), size=11, bold=True, fg=ui.TEAL).pack(side="right")
+    ui.label(title, "建议使用 "+(name if choice=="CUDA" else choice), size=11, bold=True, fg=ui.ACCENT).pack(side="right")
     ui.label(pop, f"内置双镜头样片   ·   第 97–104 帧   ·   快速定位   ·   常规内存   ·   {data['threads']} 线程",
              fg=ui.SUB, size=8).pack(fill="x", pady=(4, 10))
     table = tk.Frame(pop, bg=ui.BG, padx=8, pady=7)
@@ -123,7 +123,7 @@ def result(studio, data, pending):
         columns = (name if device == "cuda" else "CPU", value(device+"_cold_s", " 秒", 3),
                    value(device+"_hot_s", " 秒", 3), "1.00×" if device == "cpu" else value("speedup", "×", 2))
         for col, text in enumerate(columns):
-            cell = ui.label(table, text, fg=ui.TEAL if col == 3 and row == 2 else ui.TEXT)
+            cell = ui.label(table, text, fg=ui.ACCENT if col == 3 and row == 2 else ui.TEXT)
             cell.grid(row=row, column=col, sticky="w", padx=6, pady=4)
             if times:
                 ui.tooltip(cell, "各轮耗时（秒）  " + " / ".join(f"{t:.4f}" for t in times))
@@ -153,7 +153,7 @@ def result(studio, data, pending):
     ui.line(pop, 8)
     reason = " ".join(str(data.get("reason", "")).split())
     explanation = ui.label(pop, reason if len(reason) <= 156 else reason[:153]+"…", wraplength=width,
-                           fg=ui.TEAL if choice == "CUDA" else ui.WARN, justify="left")
+                           fg=ui.ACCENT if choice == "CUDA" else ui.WARN, justify="left")
     explanation.pack(fill="x", pady=(0, 4))
     if len(reason) > 156:
         ui.tooltip(explanation, reason)
@@ -187,7 +187,7 @@ def tensor_result(studio, data, pending):
     header.pack(fill="x")
     ui.label(header, "Tensor Core 与 CUDA FP32", size=13, bold=True).pack(side="left")
     badge = "已回退" if data.get("fallback") else "精度检查通过" if good else "建议使用 FP32"
-    ui.label(header, badge, fg=ui.TEAL if good else ui.WARN, bold=True).pack(side="right")
+    ui.label(header, badge, fg=ui.ACCENT if good else ui.WARN, bold=True).pack(side="right")
     ui.label(pop, f"内置双镜头样片   ·   第 85–116 帧   ·   常规内存   ·   {data['threads']} 线程",
              fg=ui.SUB, size=8).pack(fill="x", pady=(3, 9))
     table = tk.Frame(pop, bg=ui.BG, padx=7, pady=7)
@@ -202,7 +202,7 @@ def tensor_result(studio, data, pending):
                f"{values[0]:.3f} 秒", f"{median(values[1:]):.3f} 秒",
                "1.00×" if i == 1 else f"{ratio:.2f}×" if ratio is not None else "—")
         for j, v in enumerate(row):
-            cell = ui.label(table, v, fg=ui.TEAL if j==3 and i==2 else ui.TEXT)
+            cell = ui.label(table, v, fg=ui.ACCENT if j==3 and i==2 else ui.TEXT)
             cell.grid(row=i, column=j, sticky="w", padx=7, pady=4)
             ui.tooltip(cell, "每轮耗时（秒）  " + " / ".join(f"{t:.4f}" for t in values))
     ui.label(pop, "热运行各三轮，包含定位和精度核验。样片解码与结果对照另计。",
@@ -221,7 +221,7 @@ def tensor_result(studio, data, pending):
                  fg=ui.SUB, size=8).pack(fill="x")
     ui.line(pop, 8)
     reason = " ".join(str(data["reason"]).split())
-    explain = ui.label(pop, reason[:175], fg=ui.TEAL if good else ui.WARN, wraplength=width, justify="left")
+    explain = ui.label(pop, reason[:175], fg=ui.ACCENT if good else ui.WARN, wraplength=width, justify="left")
     explain.pack(fill="x")
     ui.tooltip(explain, reason)
     ui.label(pop, "仅代表当前样片。返回设置后仍需手动保存。", fg=ui.SUB, size=8).pack(fill="x", pady=(4, 10))

@@ -115,7 +115,9 @@
       ],
       "title": "本地模型  ·  全部阶段",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -192,7 +194,9 @@
       ],
       "title": "03  /  提取表演",
       "properties": {
-        "Node name for S&R": "GNMAnalyzeVideo"
+        "Node name for S&R": "GNMAnalyzeVideo",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         8,
@@ -243,7 +247,9 @@
       ],
       "title": "04  /  保存原始参数供示例 08 使用",
       "properties": {
-        "Node name for S&R": "GNMSaveTake"
+        "Node name for S&R": "GNMSaveTake",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "animation_source",
@@ -296,7 +302,9 @@
       ],
       "title": "05  /  分镜动画网格",
       "properties": {
-        "Node name for S&R": "GNMSaveAnimatedGLB"
+        "Node name for S&R": "GNMSaveAnimatedGLB",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "animation",
@@ -358,7 +366,9 @@
       ],
       "title": "取 68 路表情与头姿",
       "properties": {
-        "Node name for S&R": "GNMExpressionCurves"
+        "Node name for S&R": "GNMExpressionCurves",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "0",
@@ -407,7 +417,9 @@
       ],
       "title": "06  /  角色动作与播放时钟",
       "properties": {
-        "Node name for S&R": "GNMSaveLive2D"
+        "Node name for S&R": "GNMSaveLive2D",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "live2d",

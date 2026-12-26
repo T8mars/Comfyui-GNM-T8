@@ -242,7 +242,7 @@ class Updates:
     def _display(self):
         if self.window is None or not self.window.winfo_exists():
             return
-        self.status.config(text=self.message, fg=ui.WARN if self.failed else ui.TEAL)
+        self.status.config(text=self.message, fg=ui.WARN if self.failed else ui.ACCENT)
         self.progress.configure(value=self.pct)
         for btn in self.switches:
             btn.configure(state="normal" if self.supported and not self.running else "disabled")
@@ -293,7 +293,7 @@ class Updates:
         head = tk.Frame(pop, bg=ui.PANEL)
         head.pack(fill="x")
         ui.label(head, "软件更新", bold=True, size=14).pack(side="left")
-        ui.label(head, "GNM Studio   /   " + __version__, mono=True, fg=ui.TEAL).pack(side="right")
+        ui.label(head, "GNM Studio   /   " + __version__, mono=True, fg=ui.ACCENT).pack(side="right")
         ui.label(pop, "GitHub   ·   " + up.REPOSITORY, size=8, fg=ui.SUB).pack(fill="x", pady=(5, 10))
         box = tk.Frame(pop, bg=ui.SOFT, padx=12, pady=10)
         box.pack(fill="x")

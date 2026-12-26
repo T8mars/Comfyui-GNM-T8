@@ -64,6 +64,13 @@ def _paths(root, key):
     yield root / ("gnmstudio" if key == "yunet" else "desktop") / spec.folder / spec.name
     if root.name == "v4_0":
         yield root.parent / relative(key)
+    # An older portable installation kept auxiliary weights next to the
+    # program. ComfyUI users normally share just its models directory.
+    models = root.parent if root.name == "v4_0" else root
+    if (models.name.casefold() == "models"
+            and (models.parent / "gnm-release.json").is_file()
+            and (models.parent / "GNM-Studio.exe").is_file()):
+        yield models.parent / ("gnmstudio" if key == "yunet" else "desktop") / spec.folder / spec.name
     for copy in mirror_copies(root):
         yield copy / relative(key)
 
@@ -81,6 +88,11 @@ def candidates(roots, key):
             if path not in seen:
                 seen.add(path)
                 yield path
+    # Keep bundled auxiliaries available when Studio is pointed at a shared
+    # GNM-only library, including offline installations upgraded from v1.5.
+    local = CORE.parent / "models" / relative(key)
+    if local not in seen and (CORE.parent / "gnm-release.json").is_file():
+        yield local
     bundled = (CORE if key == "yunet" else DESKTOP) / spec.folder / spec.name
     if bundled not in seen:
         yield bundled

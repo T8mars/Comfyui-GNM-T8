@@ -84,7 +84,7 @@ class BodyEditor:
         self.bar = tk.Frame(win, bg=ui.PANEL)
         self.bar.pack(fill="x")
         ui.label(self.bar, "全身摆姿", size=12, bold=True).pack(side="left", padx=14, pady=11)
-        self.status_label = ui.label(win, textvariable=self.status, fg=ui.TEAL, padx=14, width=1)
+        self.status_label = ui.label(win, textvariable=self.status, fg=ui.ACCENT, padx=14, width=1)
         self.status_label.pack(side="bottom", fill="x", pady=8)
         ui.tooltip(self.status_label, "导出结束后可点击状态栏打开所在文件夹。")
         self.last_export = None
@@ -128,7 +128,7 @@ class BodyEditor:
         self.timer = win.after(35, self.poll)
 
     def notice(self, message, error=False):
-        self.status_label.configure(fg=ui.WARN if error else ui.TEAL, cursor="arrow")
+        self.status_label.configure(fg=ui.WARN if error else ui.ACCENT, cursor="arrow")
         self.status.set(str(message).splitlines()[0] if message else "")
         self.last_export = None
 
@@ -289,7 +289,7 @@ class BodyEditor:
         self.motion_button = self.output_button(panel, "视频动作", self.open_motion, "accent", icon="split",
                                                 hint="从单人全身视频提取关节动作，预览和导出骨骼动画")
         self.motion_button.pack(fill="x", pady=(1, 9))
-        ui.label(panel, "关节旋转", bold=True, fg=ui.TEAL).pack(fill="x", pady=(2, 5))
+        ui.label(panel, "关节旋转", bold=True, fg=ui.ACCENT).pack(fill="x", pady=(2, 5))
         self.joint = ui.combo(panel, self.joint_name, [_joint(i) for i in model.joint_names],
                               self.sync, width=18)
         self.joint.pack(fill="x")
@@ -309,7 +309,7 @@ class BodyEditor:
         ui.button(row, "镜像姿势", self.mirror, hint="交换左右并镜像全部关节，保留体型和表情").pack(
             side="left", expand=True, fill="x", padx=(3, 0))
         ui.line(panel, 6)
-        ui.label(panel, "体型与骨长", bold=True, fg=ui.TEAL).pack(fill="x", pady=5)
+        ui.label(panel, "体型与骨长", bold=True, fg=ui.ACCENT).pack(fill="x", pady=5)
         self.regions = {}
         for i, key in enumerate(model.identity_names):
             self.regions.setdefault(_shape(key).split(" · ")[0], []).append(i)
@@ -346,7 +346,7 @@ class BodyEditor:
         ui.button(row, "清空表情", self.reset_expression).pack(
             side="left", expand=True, fill="x", padx=(3, 0))
         ui.line(panel, 6)
-        ui.label(panel, "贴图与材质", bold=True, fg=ui.TEAL).pack(fill="x", pady=5)
+        ui.label(panel, "贴图与材质", bold=True, fg=ui.ACCENT).pack(fill="x", pady=5)
         row = tk.Frame(panel, bg=ui.PANEL)
         row.pack(fill="x", pady=3)
         self.output_button(row, "载入贴图", self.load_texture, icon="folder",

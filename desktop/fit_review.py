@@ -122,7 +122,7 @@ def show(app, data):
         group=tk.Frame(top,bg=ui.BG,padx=9,pady=6)
         group.grid(row=0,column=i,sticky="ew",padx=(0 if not i else 5,0))
         ui.label(group,name,size=8,fg=ui.SUB).pack(fill="x")
-        ui.label(group,value,size=11,mono=True,bold=True,fg=ui.TEAL).pack(fill="x")
+        ui.label(group,value,size=11,mono=True,bold=True,fg=ui.ACCENT).pack(fill="x")
     chart=tk.Canvas(pop,width=ui.pixels(pop,520),height=ui.pixels(pop,72),
                     highlightthickness=0,background=ui.BG,cursor="hand2")
     chart.pack(fill="x",pady=(8,3))
@@ -157,7 +157,7 @@ def show(app, data):
             chart.create_line(0,y,w,y,fill=ui.PANEL)
         for cut in np.unique((np.flatnonzero(np.diff(data.shots))+1)*w//n):
             chart.create_line(int(cut),0,int(cut),h,fill=ui.BLUE,dash=(2,4))
-        for values,color in ((previous,ui.MUTED),(data.errors,ui.TEAL)):
+        for values,color in ((previous,ui.MUTED),(data.errors,ui.ACCENT)):
             if values is None:
                 continue
             peaks = np.fmax.reduceat(values,edges)
@@ -168,12 +168,12 @@ def show(app, data):
                     coords.extend((x,h-5-p/scale*(h-11)))
                 else:
                     if len(coords)>=4:
-                        chart.create_line(*coords,fill=color,width=2 if color==ui.TEAL else 1)
+                        chart.create_line(*coords,fill=color,width=2 if color==ui.ACCENT else 1)
                     if len(coords)==2:
                         chart.create_oval(coords[0]-1,coords[1]-1,coords[0]+1,coords[1]+1,fill=color)
                     coords=[]
             if len(coords)>=4:
-                chart.create_line(*coords,fill=color,width=2 if color==ui.TEAL else 1)
+                chart.create_line(*coords,fill=color,width=2 if color==ui.ACCENT else 1)
             if len(coords)==2:
                 chart.create_oval(coords[0]-1,coords[1]-1,coords[0]+1,coords[1]+1,fill=color)
         for j in np.flatnonzero(np.logical_or.reduceat(~np.isfinite(data.errors),edges)):
@@ -204,7 +204,7 @@ def show(app, data):
     style.configure("Fit.Treeview", background=ui.BG, fieldbackground=ui.BG, foreground=ui.TEXT,
                     bordercolor=ui.LINE, lightcolor=ui.LINE, darkcolor=ui.LINE,
                     font=(ui.FONT,9), rowheight=ui.pixels(pop,23))
-    style.map("Fit.Treeview",background=[("selected",ui.DEEP)],foreground=[("selected",ui.TEAL)])
+    style.map("Fit.Treeview",background=[("selected",ui.DEEP)],foreground=[("selected",ui.ACCENT)])
     style.configure("Fit.Treeview.Heading",background=ui.SOFT,foreground=ui.SUB,relief="flat",
                     font=(ui.FONT,8),bordercolor=ui.LINE,lightcolor=ui.SOFT,darkcolor=ui.SOFT)
     style.map("Fit.Treeview.Heading",background=[("active",ui.SOFT)])
@@ -229,7 +229,7 @@ def show(app, data):
     ui.combo(bar,view,modes,listing,width=14).pack(side="left")
     if data.baseline is not None:
         ttk.Checkbutton(bar,text="叠加初始解",variable=compare,command=draw).pack(side="left",padx=8)
-    ui.label(bar,textvariable=scale_label,fg=ui.TEAL,size=8,mono=True).pack(side="left",padx=4)
+    ui.label(bar,textvariable=scale_label,fg=ui.ACCENT,size=8,mono=True).pack(side="left",padx=4)
     ui.label(bar,textvariable=count,fg=ui.SUB,size=8).pack(side="right")
     scroll=ttk.Scrollbar(wrap,orient="vertical",command=tree.yview)
     tree.configure(yscrollcommand=scroll.set)
@@ -237,7 +237,7 @@ def show(app, data):
     tree.pack(side="left",fill="both",expand=True)
     tree.bind("<<TreeviewSelect>>",lambda e:focus(tree.selection()[0]) if tree.selection() else None)
     listing()
-    hint = "青色为当前解，蓝线为切镜，橙色为无观测。"
+    hint = "玫红线为当前解，蓝线为切镜，橙色为无观测。"
     if data.baseline is not None:
         hint += "叠加时灰线为初始解。"
     ui.label(pop,hint+"\n长片按段显示峰值。误差不含编辑效果，无法判定身份或真实三维精度。",

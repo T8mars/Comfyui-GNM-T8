@@ -1,12 +1,21 @@
-# ComfyUI_GNM 1.5.0 · 本地节点
+# ComfyUI_GNM 1.6.0 · 本地节点
 
 **By:T8star**　[节点下载与更新](https://github.com/T8mars/Comfyui-GNM-T8/releases/latest) · [模型与 SHA-256](https://huggingface.co/t8star/GNM-Comfy/tree/main) · [项目说明](https://github.com/T8mars/Comfyui-GNM-T8)
 
 用一张人物照片保存头型与表情，从视频提取表演，再把控制图、遮罩或网格交给 ComfyUI。节点直接使用宿主 Python。发布包里的 `gnmstudio` 包含本地计算代码，不需要启动桌面整合包、后台服务或浏览器。可与其他工具共用只读模型目录。
 
-1.5.0 保留 16 个节点、8 套示例和全部原有设备选项，默认仍为 auto。节点包不附模型权重或 Python 运行环境。升级前请保留旧目录及其中的 YuNet 文件，按下文迁移后重新启动宿主。将 Load Assets 的 report 接到 Preview Any 核对节点版本和权重状态。
+1.6.0 保留 16 个节点、8 套示例和全部原有设备选项，默认仍为 auto。节点包不附模型权重或 Python 运行环境。升级前请保留旧目录及其中的 YuNet 文件，按下文迁移后重新启动宿主。将 Load Assets 的 report 接到 Preview Any 核对节点版本和权重状态。
 
-## 首次安装
+## Manager 安装与更新
+
+[Comfy Registry](https://registry.comfy.org/nodes/gnm-t8) 的包 ID 是 `gnm-t8`，发布者 ID 是 `t8star`。在 ComfyUI 的节点管理器搜索 `gnm-t8`，核对发布者后安装并重启。已配置 Comfy CLI 的用户也可执行 `comfy node install gnm-t8`。如平台仍在审核或 Manager 暂未同步，可先用下方 ZIP。
+
+- **环境**　Python 3.12 起，已在 Windows x64 的 3.12、3.13 上验证。核心代码使用 Python 3.12 的类型参数语法。旧环境请保留，另用兼容版本的宿主。
+- **目录**　Manager 目录名通常为 `gnm-t8`，使用根目录入口，子目录 `ComfyUI_GNM` 和 `gnmstudio` 需同时保留。下文命令里的安装目录按实际位置替换。可选渲染清单在 `ComfyUI_GNM/requirements-render.txt`，根目录有精修清单。
+- **示例**　8 套工作流位于 `example_workflows`，练习文件位于 `examples/Workflow-Media/素材`。加载 08 前先执行 07。请在素材输入节点重新选择本地文件。
+- **升级**　通过原安装渠道更新。由手动安装改为 Manager 管理时，退出宿主，将原有插件目录移出 `custom_nodes` 并备份。若旧版有内置辅助模型，按下方说明迁移。保留外部模型和输出。
+
+## 手动安装
 
 1. 将完整节点包解压到 `ComfyUI\custom_nodes\ComfyUI_GNM`。也可将完整的 GitHub 仓库直接安装到 `custom_nodes` 的一级子目录，保留根目录入口、`ComfyUI_GNM` 与 `gnmstudio` 两个子目录。两种方式选一种，避免重复注册。下方命令按实际目录名调整。实测 ComfyUI 0.49.0 在插件文件夹名含空格或中文时可能列出模板却无法打开。推荐使用英文字母、数字、下划线或连字符，或直接拖入本地 JSON。模型路径可包含中文和空格。
 2. 首测组合是 Windows x64、Python 3.12、ComfyUI [76392d8](https://github.com/Comfy-Org/ComfyUI/tree/76392d81864de0f0c19ad147db0d801ae21c89f0)。请使用该 ComfyUI 自己的解释器。在已有大量插件的环境先做副本测试，尤其留意 `typeguard==2.13.3` 与其他插件的要求。以下命令在 Windows 便携版根目录执行，第一行只检查将要安装的包。
@@ -51,6 +60,7 @@ gnm_local:
 
 ### 离线迁移和主动下载
 
+- 共享桌面整合包时可直接指定 `GNM-Studio/models`。1.6 完整离线包在此集中存放全部模型。1.5 版保留启动程序和版本清单时，也能从原位置读取 YuNet，不需要复制或另开 Studio。
 - 旧节点或离线版 Studio 中的 `gnmstudio/yunet/face_detection_yunet_2023mar.onnx` 可直接复制到模型根目录下的 `opencv/yunet/`。也可将环境变量 `GNM_AUX_DIR` 指向旧包根目录、原 YuNet 文件夹或共享的 `opencv` 目录。保留原文件名。节点依次检查已选模型根目录、这个变量和随包旧目录。已校验的文件无需再次下载。
 - 以下命令在 Windows 便携版根目录运行。前两行指定解释器与路径。第三行仅检查基础模型。最后一行明确授权从 [模型镜像](https://huggingface.co/t8star/GNM-Comfy) 下载缺件，包含 YuNet。模型下载工具不要求启动宿主。可重复指定 `--models` 复用其他模型根目录，缺件只写入首个目录。
 
@@ -122,7 +132,7 @@ $tool = ".\ComfyUI\custom_nodes\ComfyUI_GNM\gnmstudio\aux_assets.py"
 
 程序从所选帧向前、向后跟踪，按已有切镜边界只重算该镜头的三维结果。其他镜头、帧序和时间戳保持原样。新节点的 `report` 中，`shot_repair` 给出该镜头的起止帧 `first`、`last`、选定帧 `anchor` 和有效帧数 `valid`。帧号均从 0 起算，包含末帧。这个节点不会自动精修，`refit_steps` 为 0。
 
-修正需要相同选段、画幅、帧率、逐帧时间和末帧时长。1.4 版直接分析文件时还会记录裁剪范围和整片 SHA-256，重新封装、换音轨或重新编码后请重新分析。旧版 05 的采样摘要只覆盖长度和首、中、尾最多各 64 KiB，缺少整片摘要或裁剪记录时请自行确认是同一素材。
+修正需要相同选段、画幅、帧率、逐帧时间和末帧时长。从 1.4 版起直接分析文件时还会记录裁剪范围和整片 SHA-256，重新封装、换音轨或重新编码后请重新分析。旧版 05 的采样摘要只覆盖长度和首、中、尾最多各 64 KiB，缺少整片摘要或裁剪记录时请自行确认是同一素材。
 
 ### 06 双人换位示例
 

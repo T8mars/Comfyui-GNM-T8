@@ -30,7 +30,7 @@ def _points(image, observations, scale, offset):
         if min(confidence[a], confidence[b]) < .3:
             continue
         p, q = tuple(points[a]), tuple(points[b])
-        color = (98, 227, 193) if a % 2 else (134, 177, 255)
+        color = (251, 114, 153) if a % 2 else (134, 177, 255)
         cv2.line(image, p, q, (20, 35, 45), size + 2, cv2.LINE_AA)
         cv2.line(image, p, q, color, size, cv2.LINE_AA)
     for p, weight in zip(points, confidence):
@@ -162,7 +162,7 @@ class Stage:
         if left:
             pixels, caption = self.observations(index, left, h, overlay)
             image = np.concatenate([pixels, image], axis=1)
-            image[:, left - 1:left + 1] = [45, 55, 67]
+            image[:, left - 1:left + 1] = [251, 114, 153]
         if (w, h) != (width, height):
             image = cv2.resize(image, (width, height), interpolation=cv2.INTER_LINEAR)
         return image, round(left * width / w), caption

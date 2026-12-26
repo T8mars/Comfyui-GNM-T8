@@ -529,13 +529,17 @@ class Engine:
                     raise ValueError(f'第 {i+1} 帧遮罩含无效数值')
                 if mask.shape!=(h,w): mask=cv2.resize(mask.astype('f'),(w,h),interpolation=cv2.INTER_NEAREST)
                 x,y,bw,bh=cv2.boundingRect((mask>.1).astype('uint8'))
-                if bw<2 or bh<2: prev=None; continue
+                if bw<2 or bh<2:
+                    prev=None
+                    continue
                 roi=np.array([x,y,x+bw,y+bh],np.float32)
             if manual:
                 t.boxes[i]=roi
                 t.valid[i]=True
                 continue
-            if im[::8,::8].std(axis=(0,1)).max()<1: prev=None; continue
+            if im[::8,::8].std(axis=(0,1)).max()<1:
+                prev=None
+                continue
             measured=guards is not None and (prev is not None or (initial is not None and not acquired))
             if measured:
                 future=guards.submit(self._faces,im)
@@ -569,7 +573,9 @@ class Engine:
             if result is None and initial is None and mask is None and len(candidates)<=1:
                 boxes=detector.predict_from_image(im)
                 if boxes: result=_measure(model,im,boxes[0].xyxy)
-            if result is None: prev=None; continue
+            if result is None:
+                prev=None
+                continue
             bbox,pts,sig=result
             cx,cy=np.rint((bbox[:2]+bbox[2:])*.5).astype(int)
             if match is not None:
@@ -579,7 +585,9 @@ class Engine:
                 if np.count_nonzero(distance<=distance[match])!=1:
                     prev=None
                     continue
-            if mask is not None and mask[min(h-1,cy),min(w-1,cx)]<=.1: prev=None; continue
+            if mask is not None and mask[min(h-1,cy),min(w-1,cx)]<=.1:
+                prev=None
+                continue
             if roi is not None:
                 center=(roi[2:]+roi[:2])*.5
                 if np.max(np.abs(([cx,cy]-center)/(roi[2:]-roi[:2])))>.7:

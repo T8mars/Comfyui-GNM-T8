@@ -103,6 +103,7 @@ def candidates(root, key):
 def _windows_clock():
     """Get the NT file change clock, distinct from Python's Windows birth time."""
     import ctypes as ct
+    import time
     from ctypes import wintypes as wt
 
     class BasicInfo(ct.Structure):
@@ -116,6 +117,11 @@ def _windows_clock():
     read = kernel.GetFileInformationByHandleEx
     read.argtypes = [wt.HANDLE, ct.c_int, wt.LPVOID, wt.DWORD]
     read.restype = wt.BOOL
+    # Use the same coarse Windows tick as NTFS, not the precise timer used
+    # by time.time_ns(). Two writes can receive an identical ChangeTime.
+    now = kernel.GetSystemTimeAsFileTime
+    now.argtypes = [ct.POINTER(ct.c_uint64)]
+    now.restype = None
     close = kernel.CloseHandle
     close.argtypes = [wt.HANDLE]
     close.restype = wt.BOOL
@@ -128,8 +134,20 @@ def _windows_clock():
             return None
         try:
             info = BasicInfo()
-            if read(handle, 0, ct.byref(info), ct.sizeof(info)) and info.changed > 0:
-                return (info.changed - 116444736000000000) * 100
+            tick = ct.c_uint64()
+            # Never cache a new revision while another close can still share
+            # its timestamp. Existing files take the first pass, with no wait.
+            for attempt in range(24):
+                if not read(handle, 0, ct.byref(info), ct.sizeof(info)) or info.changed <= 0:
+                    return None
+                now(ct.byref(tick))
+                if info.changed != tick.value:
+                    return (info.changed - 116444736000000000) * 100
+                if check := _digest_check.get():
+                    check()
+                if attempt < 23:
+                    time.sleep(.001)
+            # An active writer or a stalled clock needs the content fallback.
             return None
         finally:
             close(handle)
@@ -147,6 +165,8 @@ def file_revision(path, stat=None):
         return (os.stat(path) if stat is None else stat).st_ctime_ns
     try:
         stamp = _windows_clock()(path)
+    except InterruptedError:
+        raise
     except (ImportError, AttributeError, OSError):
         stamp = None
     if stamp is not None:

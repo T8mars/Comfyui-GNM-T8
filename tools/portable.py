@@ -41,24 +41,31 @@ def example():
         copy(ROOT/'examples/First-Take'/name,dest/name)
 def copy_models():
     sys.path.insert(0,str(ROOT))
-    from gnmstudio import assets
+    from gnmstudio import assets, aux_assets
     for key,folder in assets.REL.items():
         src=assets.resolve(assets.roots_of(ROOT/'models'), key, verify=True)
         for name in assets.files_for(key):
             copy(src if key in assets.NPZ else src/name,OUT/'models'/'v4_0'/folder/name)
+    for key in aux_assets.WEIGHTS:
+        src=assets.resolve(ROOT/'models', key, verify=True)
+        copy(src, OUT/'models'/aux_assets.relative(key))
+
+def skip_program_weights(folder,names):
+    # Direct children of gnmstudio can be files, which bypass copytree(ignore=...).
+    return skip(folder,names)+[f for f in names if f.casefold().endswith(
+        ('.onnx','.tflite','.safetensors','.pt','.pth','.ckpt','.gguf','.bin'))
+        or f.casefold() in {'gnm_head.npz','gnm_body.npz','gnm_openxr_head.npz'}]
 
 def sync_desktop():
     OUT.mkdir(parents=True,exist_ok=True)
     for f in ('desktop','gnmstudio','requirements.txt','requirements-fit.txt','README.md','中文使用说明.md','NOTICE.md','COPYING-FFmpeg.txt',
               'check.py','requirements-lock.txt','gnm_update.py','setup-studio.cmd','setup_studio.py'):
-        if (ROOT/f).exists(): copy(ROOT/f,OUT/f)
+        if (ROOT/f).exists(): copy(ROOT/f,OUT/f,ignore=skip_program_weights)
     (OUT/'models').mkdir(exist_ok=True)
 
 def sync_plugin():
     dest=OUT.parent/'ComfyUI_GNM'
-    def plugin_ignore(folder,names):
-        return skip(folder,names)+[f for f in names if f.casefold().endswith(('.onnx','.tflite','.safetensors','.pt','.pth','.gguf'))]
-    copy(ROOT/'ComfyUI_GNM',dest,ignore=plugin_ignore)
+    copy(ROOT/'ComfyUI_GNM',dest,ignore=skip_program_weights)
     # The host discovers only the top-level example_workflows directory.
     # Keep the original extras paths for existing guides and saved references.
     for flow in sorted((ROOT/'ComfyUI_GNM/extras').glob('*.json')):
@@ -66,9 +73,17 @@ def sync_plugin():
     # Body motion and its helper models belong exclusively to Studio.
     core=ROOT/'gnmstudio'
     for item in core.iterdir():
-        if item.name not in ('body.py','body_glb.py','body_ik.py','body_motion.py','body_recovery.py') and not skip(core,[item.name]):
-            copy(item,dest/'gnmstudio'/item.name,ignore=plugin_ignore)
-    if (ROOT/'NOTICE.md').exists(): copy(ROOT/'NOTICE.md',dest/'NOTICE.md')
+        if item.name not in ('body.py','body_glb.py','body_ik.py','body_motion.py','body_recovery.py') and not skip_program_weights(core,[item.name]):
+            copy(item,dest/'gnmstudio'/item.name,ignore=skip_program_weights)
+    # Resolve our own module even under python -I, which omits the script directory.
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0,str(ROOT))
+    from tools.package import PRACTICE
+    for filename in ('NOTICE.md', 'pyproject.toml'):
+        copy(ROOT/filename,dest/filename)
+    for filename in PRACTICE:
+        rel=Path('examples/Workflow-Media')/filename
+        copy(ROOT/rel,dest/rel)
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--runtime',action='store_true')
@@ -95,7 +110,8 @@ if __name__=='__main__':
             if not src.is_file() or src.is_symlink() or not src.stat().st_size:
                 raise FileNotFoundError(src)
     if args.render_runtime:
-        from prepare_render import verify
+        sys.path.insert(0,str(ROOT))
+        from tools.prepare_render import verify
         verify(args.render_runtime)
         if (rt/'gnm_render').exists():
             raise FileExistsError('The renderer should be installed into a fresh staging area')

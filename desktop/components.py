@@ -9,21 +9,30 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageTk
 
 
-BG = "#101318"
-PANEL = "#1a1e25"
-SOFT = "#262c36"
-HOVER = "#343d4b"
-LINE = "#333b47"
-TEXT = "#eef2f7"
-SUB = "#b5bfce"
-MUTED = "#8c98ab"
-TEAL = "#62e3c1"
-INK = "#092720"
-DEEP = "#183b37"
-BLUE = "#93baff"
-WARN = "#ffc179"
-RED = "#ff8a84"
-STAGE = "#0d1015"
+# Light workspace inspired by the local IndexTTS 2.5 Pink / Blue / Slate
+# palette. Keep the bright brand color for decoration. Text, selected
+# controls and focus rings require deeper tones on white.
+BG = "#f8fafc"
+PANEL = "#ffffff"
+SOFT = "#f1f5f9"
+HOVER = "#e2e8f0"
+LINE = "#cbd5e1"
+TEXT = "#0f172a"
+SUB = "#475569"
+MUTED = "#59697f"
+BRAND = "#fb7299"
+ACCENT = "#be185d"
+PRIMARY = "#c52f68"
+PRESSED = "#9d174d"
+INK = "#ffffff"
+DEEP = "#fce7f3"
+PINK_HOVER = "#fbcfe8"
+BLUE = "#3156c8"
+GOOD = "#04764e"
+WARN = "#964309"
+RED = "#b91c1c"
+STAGE = "#fff7fb"
+HEADER = "#ffedf3"
 FONT = "Microsoft YaHei UI"
 MONO = "Consolas"
 
@@ -162,7 +171,7 @@ def configure(root):
     root.option_add("*TCombobox*Listbox.background", SOFT)
     root.option_add("*TCombobox*Listbox.foreground", TEXT)
     root.option_add("*TCombobox*Listbox.selectBackground", DEEP)
-    root.option_add("*TCombobox*Listbox.selectForeground", TEAL)
+    root.option_add("*TCombobox*Listbox.selectForeground", ACCENT)
     root.option_add("*TCombobox*Listbox.font", (FONT, 9))
     style.configure("TCombobox", fieldbackground=SOFT, background=SOFT,
                     bordercolor=LINE, darkcolor=SOFT, lightcolor=SOFT,
@@ -171,38 +180,40 @@ def configure(root):
               foreground=[("disabled", MUTED), ("readonly", TEXT)],
               selectforeground=[("readonly", TEXT)],
               selectbackground=[("readonly", SOFT)],
-              bordercolor=[("focus", TEAL), ("active", MUTED)])
+              bordercolor=[("disabled", LINE), ("focus", ACCENT), ("active", MUTED)],
+              arrowcolor=[("disabled", MUTED), ("active", ACCENT)],
+              background=[("disabled", BG), ("pressed", PINK_HOVER), ("active", DEEP)])
     style.configure("TRadiobutton", background=PANEL, foreground=SUB,
                     font=(FONT, 9), indicatorbackground=SOFT, indicatorforeground=INK,
-                    indicatorbordercolor=MUTED, focuscolor=TEAL, padding=(3, 2))
+                    indicatorbordercolor=MUTED, focuscolor=ACCENT, padding=(3, 2))
     style.map("TRadiobutton", background=[("active", PANEL)],
               foreground=[("disabled", MUTED), ("selected", TEXT), ("active", TEXT)],
-              indicatorbackground=[("disabled", SOFT), ("selected", TEAL), ("active", HOVER)])
+              indicatorbackground=[("disabled", "selected", MUTED), ("disabled", SOFT), ("selected", ACCENT), ("active", HOVER)])
     style.configure("TCheckbutton", background=PANEL, foreground=SUB,
                     font=(FONT, 9), indicatorbackground=SOFT, indicatorforeground=INK,
                     indicatorbordercolor=MUTED, padding=2)
     style.map("TCheckbutton", background=[("active", PANEL)],
               foreground=[("disabled", MUTED), ("active", TEXT), ("selected", TEXT)],
-              indicatorbackground=[("selected", TEAL)])
+              indicatorbackground=[("selected", ACCENT)])
     if "GNM.indicator" not in style.element_names():
         style.element_create("GNM.indicator", "image", glyph(root, "unchecked", MUTED),
                              ("disabled", "selected", glyph(root, "disabled_check", MUTED)),
                              ("disabled", glyph(root, "disabled_empty", LINE)),
-                             ("selected", glyph(root, "check", TEAL)),
-                             ("active", glyph(root, "unchecked", TEAL)))
+                             ("selected", glyph(root, "check", ACCENT)),
+                             ("active", glyph(root, "unchecked", ACCENT)))
     style.layout("TCheckbutton", [
         ("GNM.indicator", {"side": "left", "sticky": "w"}),
         ("Checkbutton.focus", {"side": "left", "sticky": "w", "children": [
             ("Checkbutton.padding", {"sticky": "w", "children": [("Checkbutton.label", {"sticky": "w"})]})]})])
     style.configure("TCheckbutton", padding=(5, 1))
-    style.configure("Horizontal.TProgressbar", troughcolor=SOFT, background=TEAL,
-                    lightcolor=TEAL, darkcolor=TEAL, bordercolor=SOFT, thickness=4)
-    style.configure("Vertical.TScrollbar", background=HOVER, troughcolor=PANEL,
+    style.configure("Horizontal.TProgressbar", troughcolor=SOFT, background=ACCENT,
+                    lightcolor=ACCENT, darkcolor=ACCENT, bordercolor=SOFT, thickness=4)
+    style.configure("Vertical.TScrollbar", background="#94a3b8", troughcolor=PANEL,
                     bordercolor=PANEL, arrowcolor=SUB, lightcolor=PANEL,
                     darkcolor=PANEL, arrowsize=8, gripcount=0)
     style.layout("Vertical.TScrollbar", [("Vertical.Scrollbar.trough", {
         "sticky": "ns", "children": [("Vertical.Scrollbar.thumb", {"sticky": "nswe"})]})])
-    style.map("Vertical.TScrollbar", background=[("active", MUTED), ("pressed", SUB)])
+    style.map("Vertical.TScrollbar", background=[("pressed", SUB), ("active", MUTED)])
 
 
 def label(parent, text="", *, size=9, bold=False, mono=False, fg=TEXT, **kw):
@@ -217,9 +228,9 @@ def line(parent, pady=10):
 
 
 def button(parent, text, command, kind="normal", **kw):
-    bg, fg, hi = {"primary": (TEAL, INK, "#9ef4de"), "normal": (SOFT, TEXT, HOVER),
+    bg, fg, hi = {"primary": (PRIMARY, INK, PRESSED), "normal": (SOFT, TEXT, HOVER),
                   "subtle": (parent["background"], SUB, SOFT),
-                  "accent": (DEEP, TEAL, "#23504c")}[kind]
+                  "accent": (DEEP, ACCENT, PINK_HOVER)}[kind]
     icon = kw.pop("icon", None)
     hint = kw.pop("hint", None)
     if icon:
@@ -231,7 +242,7 @@ def button(parent, text, command, kind="normal", **kw):
     btn = tk.Button(parent, text=text, command=command, bg=bg, fg=fg,
                     activebackground=hi, activeforeground=fg, relief="flat",
                     disabledforeground=MUTED, bd=0, highlightthickness=1,
-                    highlightbackground=bg, highlightcolor=TEAL,
+                    highlightbackground=bg, highlightcolor=ACCENT,
                     cursor="hand2", **kw)
     btn._gnm_colors = bg, fg, hi
     btn._gnm_icon = icon
@@ -248,9 +259,10 @@ def enabled(widget, active):
     if str(widget["state"]) == state:
         return
     if hasattr(widget, "_gnm_colors"):
-        bg, fg, _ = widget._gnm_colors
-        off = widget.master["bg"] if bg == widget.master["bg"] else "#20252e"
-        widget.configure(bg=bg if active else off, highlightbackground=bg if active else off,
+        bg, fg, hi = widget._gnm_colors
+        off = widget.master["bg"] if bg == widget.master["bg"] else SOFT
+        widget.configure(bg=bg if active else off, fg=fg, activeforeground=fg,
+                         activebackground=hi, highlightbackground=bg if active else off,
                          cursor="hand2" if active else "arrow")
         if widget._gnm_icon:
             widget.configure(image=glyph(widget, widget._gnm_icon, fg if active else MUTED))
@@ -258,7 +270,7 @@ def enabled(widget, active):
 
 
 def selected(button, active):
-    bg, fg, hi = (DEEP, TEAL, "#23504c") if active else (button.master["bg"], SUB, SOFT)
+    bg, fg, hi = (DEEP, ACCENT, PINK_HOVER) if active else (button.master["bg"], SUB, SOFT)
     button._gnm_colors = bg, fg, hi
     if button["state"] == "normal":
         button.configure(bg=bg, fg=fg, activebackground=hi, activeforeground=fg, highlightbackground=bg)
@@ -285,10 +297,10 @@ def combo(parent, var, choices, callback=None, width=12):
 
 def entry(parent, var, width=9):
     return tk.Entry(parent, textvariable=var, width=width, font=(FONT, 9), relief="flat",
-                    background=SOFT, foreground=TEXT, insertbackground=TEAL,
+                    background=SOFT, foreground=TEXT, insertbackground=ACCENT,
                     disabledbackground=PANEL, disabledforeground=MUTED,
-                    highlightthickness=1, highlightbackground=LINE, highlightcolor=TEAL,
-                    selectbackground=DEEP, selectforeground=TEAL)
+                    highlightthickness=1, highlightbackground=LINE, highlightcolor=ACCENT,
+                    selectbackground=DEEP, selectforeground=ACCENT)
 
 
 class Disclosure(tk.Frame):
@@ -332,7 +344,7 @@ class Parameter(tk.Frame):
         self.title.bind("<Double-Button-1>", self.reset)
         self.text = tk.StringVar(self)
         self.entry = entry(row, self.text, width=7)
-        self.entry.configure(font=(MONO, 10), fg=TEAL, justify="center",
+        self.entry.configure(font=(MONO, 10), fg=ACCENT, justify="center",
                              highlightbackground=SOFT, disabledbackground=PANEL, disabledforeground=MUTED)
         self.entry.pack(side="right", ipady=2)
         tooltip(self.entry, f"可输入 {self.lo} 到 {self.hi}，按 Enter 确认。双击滑轨还原默认值。")
@@ -458,11 +470,11 @@ class Parameter(tk.Frame):
         x, start = pos(self.visible_value()), pos(0 if self.lo < 0 else self.lo)
         c.create_line(pad, y, width - pad, y, fill=LINE, width=pixels(c, 3), capstyle="round")
         if self.enabled:
-            c.create_line(start, y, x, y, fill=TEAL, width=pixels(c, 2), capstyle="round")
+            c.create_line(start, y, x, y, fill=ACCENT, width=pixels(c, 2), capstyle="round")
         if self.lo < self.default < self.hi:
             home = pos(self.default)
             c.create_line(home, y-r, home, y+r, fill=MUTED)
-        c.create_oval(x-r, y-r, x+r, y+r, fill=TEAL if self.enabled else MUTED, outline=PANEL)
+        c.create_oval(x-r, y-r, x+r, y+r, fill=ACCENT if self.enabled else MUTED, outline=PANEL)
         if c.tk.call("focus") == str(c):
             c.create_oval(x-r-2, y-r-2, x+r+2, y+r+2, outline=TEXT)
 
@@ -516,7 +528,7 @@ class Tabs(tk.Frame):
             self.columnconfigure(i, weight=1, uniform="tabs")
             b = tk.Button(self, text=name, bd=0, cursor="hand2", font=(FONT, 9),
                           command=lambda n=name: self.change(n), pady=6,
-                          activebackground=DEEP, activeforeground=TEAL, relief="flat")
+                          activebackground=DEEP, activeforeground=ACCENT, relief="flat")
             b.grid(column=i, row=0, sticky="ew", padx=1)
             self.items[name] = b
         self.var.trace_add("write", self.refresh)
@@ -525,7 +537,8 @@ class Tabs(tk.Frame):
     def refresh(self, *_):
         for name, b in self.items.items():
             active = self.var.get() == name
-            b.config(bg=DEEP if active else self["bg"], fg=TEAL if active else SUB)
+            b.config(bg=DEEP if active else self["bg"], fg=ACCENT if active else SUB,
+                     font=(FONT, 9, "bold" if active else "normal"))
 
     def change(self, name):
         self.var.set(name)
@@ -580,7 +593,7 @@ class Timeline(tk.Canvas):
     """Scrub and trim without allocating per-frame Tk objects on long clips."""
 
     def __init__(self, parent, seek, trim=None):
-        super().__init__(parent, bg=BG, highlightthickness=0, height=pixels(parent, 44), width=4, cursor="hand2")
+        super().__init__(parent, bg=PANEL, highlightthickness=0, height=pixels(parent, 44), width=4, cursor="hand2")
         self.seek, self.trim = seek, trim
         self.total = 1
         self.frame = self.first = self.last = self.floor = 0
@@ -681,8 +694,8 @@ class Timeline(tk.Canvas):
         if first <= self.frame <= last:
             top, bottom = round(height * .45), height - 6
             pos = 12 + (self.frame - first) * width / max(1, last - first)
-            self.create_line(pos, top - 2, pos, bottom + 4, fill=TEAL, width=2, tags="cursor")
-            self.create_polygon(pos - 5, top-3, pos + 5, top-3, pos, top+3, fill=TEAL, tags="cursor")
+            self.create_line(pos, top - 2, pos, bottom + 4, fill=ACCENT, width=2, tags="cursor")
+            self.create_polygon(pos - 5, top-3, pos + 5, top-3, pos, top+3, fill=ACCENT, tags="cursor")
 
     def _draw_track(self, width, height, first, last):
         def x(frame):
@@ -694,7 +707,7 @@ class Timeline(tk.Canvas):
             high = x(min(last, self.last)) if last > first else width + 12
             self.create_rectangle(low, top, high, bottom, fill=DEEP, outline="")
             for endpoint in (low, high):
-                self.create_line(endpoint, top, endpoint, bottom, fill=TEAL, width=2)
+                self.create_line(endpoint, top, endpoint, bottom, fill=ACCENT, width=2)
         steps = min(max(2, last-first+1), max(2, int(width / pixels(self, 58))))
         for i in range(steps):
             f = first + round((last - first) * i / (steps - 1))
@@ -742,28 +755,28 @@ def empty_canvas(canvas, actions=None):
     for px in range(round(x) % 44, w, 44):
         for py in range(round(y) % 44, h, 44):
             if abs(px-x) > r+30 or py < title-25 and abs(py-y) > r+24:
-                canvas.create_line(px, py, px+1, py, fill="#262e38")
+                canvas.create_line(px, py, px+1, py, fill="#eed1df")
     if not compact:
         # Symmetric facets, with the nose and eye sockets traced separately.
         for sign in (-1, 1):
-            def edge(*points, color="#376763"):
+            def edge(*points, color="#e995b5"):
                 coords = [(x + sign*r*a/100, y + r*b/100) for a, b in zip(points[::2], points[1::2])]
                 canvas.create_line(*coords, fill=color)
-            edge(0,-100,46,-90,73,-61,77,-22,67,34,48,70,18,96,0,100,color="#68bca9")
+            edge(0,-100,46,-90,73,-61,77,-22,67,34,48,70,18,96,0,100,color=PRIMARY)
             edge(0,-100,0,-28,0,24,0,35,0,55,0,100)
             edge(0,-100,37,-62,73,-61,48,-23,77,-22)
             edge(46,-90,37,-62,0,-28,48,-23,37,-62,0,-62)
-            edge(0,-28,13,-22,40,-26,57,-14,48,-23,color="#79cab4")
+            edge(0,-28,13,-22,40,-26,57,-14,48,-23,color=ACCENT)
             edge(0,24,12,-5,13,-22,37,-62)
-            edge(12,-5,26,-15,47,-10,27,0,12,-5,color="#69c0ae")
+            edge(12,-5,26,-15,47,-10,27,0,12,-5,color=ACCENT)
             edge(12,-5,32,18,47,-10,57,-14,67,34,32,18,26,53,48,70,67,34)
             edge(12,-5,18,30,0,24,10,35,18,30,32,18,48,70)
             edge(0,35,10,35,26,53,0,55,0,48,9,46,26,53,11,62,0,62)
             edge(0,62,0,81,18,96,11,62,48,70,0,81)
-            edge(0,48,9,46,26,53,0,55,color="#66b39e")
+            edge(0,48,9,46,26,53,0,55,color=PRIMARY)
             for sy in (-1, 1):
                 u, v = x + sign * (r + 8), y + sy * (r + 10)
-                canvas.create_line(u - sign * 13, v, u, v, u, v - sy * 13, fill="#4b8d84")
+                canvas.create_line(u - sign * 13, v, u, v, u, v - sy * 13, fill=BRAND)
     canvas.create_text(x, title, text="开始制作三维表演", fill=TEXT, font=(FONT, 14, "bold"))
     canvas.create_text(x, title + pixels(canvas, 28), text="导入参考照片或表演视频，也可打开已有工程。",
                        fill=SUB, width=max(90, w - 30), justify="center", font=(FONT, 9))

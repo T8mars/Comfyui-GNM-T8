@@ -48,6 +48,28 @@ class LocalAuxiliary(unittest.TestCase):
         path.write_bytes(data[::-1] if invalid else data)
         return path
 
+    def test_sharing_only_the_models_folder_of_legacy_portable(self):
+        root = self.base / "便携版" / "models"
+        root.mkdir(parents=True)
+        name = aux.WEIGHTS["yunet"].name
+        old = self.place("yunet", root.parent / "gnmstudio" / "yunet" / name)
+        with self.assertRaises(FileNotFoundError):
+            aux.locate(root, "yunet")
+        (root.parent / "gnm-release.json").touch()
+        (root.parent / "GNM-Studio.exe").touch()
+        self.assertEqual(aux.locate(root, "yunet")[0], old)
+        self.assertEqual(aux.locate(root / "v4_0", "yunet")[0], old)
+        primary = self.place("yunet", root / aux.relative("yunet"))
+        self.assertEqual(aux.locate(root, "yunet")[0], primary)
+        self.request.assert_not_called()
+
+    def test_canonical_portable_auxiliaries_with_separate_shape_library(self):
+        for key in aux.WEIGHTS:
+            path = self.place(key, aux.CORE.parent / "models" / aux.relative(key))
+            (aux.CORE.parent / "gnm-release.json").touch()
+            self.assertEqual(aux.locate(self.extra, key)[0], path)
+        self.request.assert_not_called()
+
     def test_default_source_and_exact_relative_layout(self):
         files = {assets.model_url(key, file).removeprefix(aux.MIRROR)
                  for key in assets.LABELS for file in assets.files_for(key)}

@@ -1,5 +1,6 @@
-ComfyUI_GNM 1.5.0　·　八个练习　·　By:T8star
+ComfyUI_GNM 1.6.0　·　八个练习　·　By:T8star
 
+工作流位于节点根目录的 example_workflows，或离线整合包的「示例工作流」。
 先按节点目录的 README.md 检查依赖、模型位置并重启宿主。把 JSON 拖到画布，在 Load Image 或
 Load Video 中从「素材」目录选择相应文件。若宿主已有同名素材，请另取文件名，再在画布中选择它。
 将 v4_0 和 opencv 放在 ComfyUI 的 models/gnm 目录，或在 extra_model_paths.yaml 中指向共享模型根目录。

@@ -78,7 +78,9 @@
       ],
       "title": "定位模型  ·  GLR",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -149,7 +151,9 @@
       ],
       "title": "02  /  确认人脸与关键点",
       "properties": {
-        "Node name for S&R": "GNMDetectTrack"
+        "Node name for S&R": "GNMDetectTrack",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "batch",
@@ -226,7 +230,9 @@
       ],
       "title": "三维预测  ·  GMR",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -284,7 +290,9 @@
       ],
       "title": "03  /  预测头型与表情",
       "properties": {
-        "Node name for S&R": "GNMPredictHead"
+        "Node name for S&R": "GNMPredictHead",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "",
@@ -326,7 +334,9 @@
       ],
       "title": "头部模型  ·  Head",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -378,7 +388,9 @@
       ],
       "title": "04  /  留存角色卡",
       "properties": {
-        "Node name for S&R": "GNMSaveTake"
+        "Node name for S&R": "GNMSaveTake",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "role",
@@ -475,7 +487,9 @@
       ],
       "title": "05  /  渲染深度与头部选区",
       "properties": {
-        "Node name for S&R": "GNMRenderPass"
+        "Node name for S&R": "GNMRenderPass",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "depth",

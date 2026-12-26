@@ -73,7 +73,7 @@ class CurveInspector:
         self.graph.bind("<ButtonRelease-1>", lambda _e: self.seek(self.first + self.cursor))
         self.info = ui.label(pop, fg=ui.SUB)
         self.info.pack(fill="x", pady=(7, 3))
-        self.readout = ui.label(pop, fg=ui.TEAL)
+        self.readout = ui.label(pop, fg=ui.ACCENT)
         self.readout.pack(fill="x", pady=(0, 8))
         ui.label(pop, "点击曲线定位到时间线，红色标记为无效帧。", fg=ui.MUTED, size=8).pack(side="left")
         ui.button(pop, "关闭", pop.destroy).pack(side="right")
@@ -118,7 +118,7 @@ class CurveInspector:
         if n > self.width*2:
             low, high = envelope(self.values, self.valid, self.width+1)
             for col in np.flatnonzero(np.isfinite(low)):
-                g.create_line(self.x+col, y(low[col])+1, self.x+col, y(high[col])-1, fill=ui.TEAL)
+                g.create_line(self.x+col, y(low[col])+1, self.x+col, y(high[col])-1, fill=ui.ACCENT)
         else:
             cuts = set(self.cuts)
             previous = None
@@ -128,9 +128,9 @@ class CurveInspector:
                     continue
                 pt = self.x+i*scale, y(value)
                 if previous and i not in cuts:
-                    g.create_line(*previous, *pt, fill=ui.TEAL, width=2)
+                    g.create_line(*previous, *pt, fill=ui.ACCENT, width=2)
                 else:
-                    g.create_oval(pt[0]-2, pt[1]-2, pt[0]+2, pt[1]+2, fill=ui.TEAL, outline="")
+                    g.create_oval(pt[0]-2, pt[1]-2, pt[0]+2, pt[1]+2, fill=ui.ACCENT, outline="")
                 previous = pt
         for pixel in np.unique(np.rint(np.flatnonzero(~self.valid)*scale)):
             g.create_line(self.x+pixel, self.top+self.height-2, self.x+pixel, self.top+self.height+2,
@@ -151,7 +151,7 @@ class CurveInspector:
         value = "无效帧"
         if self.valid[idx]:
             y = self.top + self.height*(1-np.clip(self.values[idx], 0., 1.))
-            g.create_oval(x-4, y-4, x+4, y+4, fill=ui.TEAL, outline=ui.INK, tags="cursor")
+            g.create_oval(x-4, y-4, x+4, y+4, fill=ui.ACCENT, outline=ui.INK, tags="cursor")
             value = f"{self.values[idx]:.4f}" + ("  ·  插值" if self.filled[idx] else "")
         self.readout.configure(text=f"第 {self.first+idx+1} 帧    ·    {self.data['times'][idx]:.3f} 秒    ·    {value}")
 

@@ -1,3 +1,3 @@
 Google GNM, Copyright Google LLC, Apache-2.0.
 https://github.com/google/GNM/tree/69a73d4e70c0daacdb2af9e71cc8e52260868781
-Selected runtime modules and fitter vertex groups. Local changes: package-relative imports, Windows Unicode runtime paths and an optional fitter step adapter.
+Selected runtime modules and fitter vertex groups. Local changes: package-relative imports, Windows Unicode runtime paths, static routing annotation parsing and an optional fitter step adapter.

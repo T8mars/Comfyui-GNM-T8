@@ -182,7 +182,9 @@
       ],
       "title": "定位模型  ·  GLR",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -259,7 +261,9 @@
       ],
       "title": "04  /  连续跟踪",
       "properties": {
-        "Node name for S&R": "GNMDetectTrack"
+        "Node name for S&R": "GNMDetectTrack",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "video",
@@ -306,7 +310,9 @@
       ],
       "title": "三维预测  ·  GMR",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -363,7 +369,9 @@
       ],
       "title": "05  /  提取驱动表演",
       "properties": {
-        "Node name for S&R": "GNMPredictHead"
+        "Node name for S&R": "GNMPredictHead",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "",
@@ -405,7 +413,9 @@
       ],
       "title": "06  /  载入示例 01 的角色卡",
       "properties": {
-        "Node name for S&R": "GNMLoadTake"
+        "Node name for S&R": "GNMLoadTake",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "output/GNM",
@@ -460,7 +470,9 @@
       ],
       "title": "07  /  角色与表演组合",
       "properties": {
-        "Node name for S&R": "GNMEditRetarget"
+        "Node name for S&R": "GNMEditRetarget",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         1,
@@ -522,7 +534,9 @@
       ],
       "title": "头部模型  ·  Head",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -585,7 +599,9 @@
       ],
       "title": "08  /  预览白模表演",
       "properties": {
-        "Node name for S&R": "GNMRenderPass"
+        "Node name for S&R": "GNMRenderPass",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "clay",
@@ -744,7 +760,9 @@
       ],
       "title": "同时保存表演参数",
       "properties": {
-        "Node name for S&R": "GNMSaveTake"
+        "Node name for S&R": "GNMSaveTake",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "performance",

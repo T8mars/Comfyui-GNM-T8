@@ -24,7 +24,7 @@ from gnmstudio import __version__
 from desktop import components as ui
 from desktop import workflow as wf
 from desktop import shot_editor, shot_fit
-from desktop.components import (BG, PANEL, LINE, SOFT, TEXT, SUB, MUTED, TEAL, DEEP,
+from desktop.components import (BG, PANEL, LINE, SOFT, TEXT, SUB, MUTED, ACCENT, DEEP,
                                 RED, WARN, STAGE, FONT, MONO, label, button, combo, entry, line)
 
 
@@ -298,7 +298,7 @@ class Studio:
     def build(self):
         root = self.root
         root.title(f"GNM Studio {__version__}   ·   角色与表演")
-        root.configure(bg=BG)
+        root.configure(bg=ui.LINE)
         screen_w, screen_h = root.winfo_screenwidth(), root.winfo_screenheight()
         dpi = float(root.tk.call("tk", "scaling")) / (96 / 72)
         scale = min(1.65, max(.9, dpi), screen_w / 1120)
@@ -308,12 +308,12 @@ class Studio:
         root.minsize(min(int(1000 * scale), width), min(int(625 * scale), height))
         root.columnconfigure(0, weight=1)
         root.rowconfigure(1, weight=1)
-        bar = tk.Frame(root, bg=PANEL, padx=14, pady=8)
+        bar = tk.Frame(root, bg=ui.HEADER, padx=14, pady=8)
         bar.grid(row=0, column=0, sticky="ew", pady=(0, 1))
         from desktop import credits
-        self.brand = ui.glyph(root, "brand", TEAL, 29)
+        self.brand = ui.glyph(root, "brand", ACCENT, 29)
         self.credits_button = credits.brand(bar, self)
-        tk.Frame(bar, width=1, bg=LINE).pack(side="left", padx=(0, 10), pady=5, fill="y")
+        tk.Frame(bar, width=1, bg=ui.BRAND).pack(side="left", padx=(0, 10), pady=5, fill="y")
         for title, cmd, icon, hint in (("导入素材", self.import_media, "import", "导入照片或视频   Ctrl+O"),
                                        ("打开工程", self.open_project, "folder", "选择工程目录中的 scene.json"),
                                        ("保存工程", self.save_project, "save", "保存为新工程快照   Ctrl+S")):
@@ -324,7 +324,7 @@ class Studio:
                                              hint="载入表演、浮点 RGB 视频、镜头边界与恒帧率转换")
                 self.import_options.pack(side="left", padx=(0, 3))
                 self.import_menu = tk.Menu(bar, tearoff=False, bg=SOFT, fg=TEXT, borderwidth=0,
-                                           activebackground=DEEP, activeforeground=TEAL, font=(FONT, 9))
+                                           activebackground=DEEP, activeforeground=ACCENT, font=(FONT, 9))
                 self.import_menu.add_command(label="导入照片或视频", command=self.import_media, accelerator="Ctrl+O")
                 self.import_menu.add_command(label="载入表演参数", command=self.import_take)
                 self.import_menu.add_separator()
@@ -344,7 +344,7 @@ class Studio:
         label(bar, textvariable=self.document, size=8, fg=MUTED, anchor="center",
               width=1).pack(side="left", fill="x", expand=True, padx=8)
 
-        content = self.content = tk.Frame(root, bg=BG)
+        content = self.content = tk.Frame(root, bg=ui.HOVER)
         self.stage_only = False
         self.panel_widths = int(235 * scale), int(278 * scale)
         content.grid(row=1, column=0, sticky="nsew")
@@ -364,7 +364,7 @@ class Studio:
 
         status_bar = tk.Frame(root, bg=PANEL, padx=12, pady=4)
         status_bar.grid(row=2, column=0, sticky="ew", pady=(1, 0))
-        self.indicator = label(status_bar, "●", fg=TEAL, size=9)
+        self.indicator = label(status_bar, "●", fg=ui.GOOD, size=9)
         self.indicator.pack(side="left", padx=(0, 6))
         self.release_btn = button(status_bar, "释放模型", self.release_models, "subtle", pady=2,
                                   hint="释放本应用的推理模型、几何和曲线缓存，保留当前工程")
@@ -441,7 +441,7 @@ class Studio:
         def group(text, index):
             row = tk.Frame(body, bg=PANEL)
             row.pack(fill="x", pady=(1, 4))
-            label(row, index, mono=True, size=9, fg=TEAL, bg=DEEP, padx=5, pady=1).pack(side="left")
+            label(row, index, mono=True, size=9, fg=ACCENT, bg=DEEP, padx=5, pady=1).pack(side="left")
             label(row, text, bold=True, size=10).pack(side="left", padx=7)
             return row
         sources = group("素材与工程", "01")
@@ -452,7 +452,7 @@ class Studio:
         label(body, textvariable=self.info, fg=SUB, size=8).pack(fill="x", pady=(1, 3))
         self.files = tk.Listbox(body, height=3, width=1, bd=0, highlightthickness=0,
                                 bg=BG, fg=SUB, font=(FONT, 9), relief="flat",
-                                activestyle="none", selectbackground=DEEP, selectforeground=TEAL,
+                                activestyle="none", selectbackground=DEEP, selectforeground=ACCENT,
                                 exportselection=False)
         self.files.bind("<<ListboxSelect>>", self.pick_file)
         self.sort_photos = button(body, "整理参考照片…", self.review_photos, "accent",
@@ -499,7 +499,7 @@ class Studio:
                                       pady=1, padx=3, font=(ui.FONT, 8),
                                       hint="查看定位、预测、设备、核验和回退记录")
         self.analysis_button.pack(side="right")
-        report = label(report_row, textvariable=self.report_label, fg=TEAL, size=8, width=1)
+        report = label(report_row, textvariable=self.report_label, fg=ACCENT, size=8, width=1)
         report.pack(side="left", fill="x", expand=True)
         ui.tooltip(report, self.analysis_summary)
         self.noise_label = label(body, fg=SUB, size=8)
@@ -581,7 +581,7 @@ class Studio:
             if text == "播放":
                 self.play = control
             self.transport.append(control)
-        label(controls, textvariable=self.clock, mono=True, size=10, fg=TEAL).pack(side="left", padx=6)
+        label(controls, textvariable=self.clock, mono=True, size=10, fg=ACCENT).pack(side="left", padx=6)
         self.loop_btn = ttk.Checkbutton(controls, text="循环", variable=self.loop)
         self.loop_btn.pack(side="left")
         label(controls, textvariable=self.counter, mono=True, size=10, fg=SUB).pack(side="right", padx=(6, 0))
@@ -1001,7 +1001,7 @@ class Studio:
     def status(self, text, error=False):
         self.notice.set(str(text).replace("\n", "  ·  "))
         self.status_widget.config(fg=RED if error else SUB)
-        self.indicator.config(fg=RED if error else WARN if self.busy else TEAL)
+        self.indicator.config(fg=RED if error else WARN if self.busy else ui.GOOD)
 
     def failure(self, exc):
         message = str(exc).strip() or type(exc).__name__
@@ -1648,7 +1648,7 @@ class Studio:
         pop = self.dialog("分析信息")
         pop.resizable(True, True)
         label(pop, "当前分析", bold=True, size=13).pack(fill="x")
-        label(pop, self.report_label.get(), fg=TEAL).pack(fill="x", pady=(4, 10))
+        label(pop, self.report_label.get(), fg=ACCENT).pack(fill="x", pady=(4, 10))
         foot = tk.Frame(pop, bg=PANEL)
         foot.pack(fill="x", side="bottom", pady=(12, 0))
         button(foot, "关闭", pop.destroy, "accent").pack(side="right")
@@ -1995,7 +1995,7 @@ class Studio:
               wraplength=width, justify="left", fg=SUB).pack(fill="x", pady=(8, 4))
         locator = next(k for k, v in wf.QUALITIES.items() if v == self.quality)
         label(prompt, f"定位   {locator}      设备   {self.cfg['device']}",
-              fg=TEAL, wraplength=width, justify="left").pack(fill="x", pady=3)
+              fg=ACCENT, wraplength=width, justify="left").pack(fill="x", pady=3)
         detail = "沿用原分析相机，使用 GLR 重新定位。\n完成后会清除选框并关闭固定框模式。"
         try:
             repair_input = shot_fit.for_repair(take, start, stop)
@@ -2539,9 +2539,10 @@ class Studio:
         view = self.vars["view"].get()
         if split:
             px = x + clip
-            canvas.create_line(px, y, px, y+mh, width=2, fill=TEAL)
-            canvas.create_oval(px-10, h//2-10, px+10, h//2+10, fill=DEEP, outline=TEAL)
-            canvas.create_text(px, h//2, text="↔", fill=TEAL, font=(FONT, 9, "bold"))
+            canvas.create_line(px, y, px, y+mh, width=4, fill=ui.INK)
+            canvas.create_line(px, y, px, y+mh, width=2, fill=ACCENT)
+            canvas.create_oval(px-10, h//2-10, px+10, h//2+10, fill=DEEP, outline=ACCENT)
+            canvas.create_text(px, h//2, text="↔", fill=ACCENT, font=(FONT, 9, "bold"))
             self.hint.config(text=f"左侧原图  ·  右侧{view}  ·  拖动分隔线对比，按 C 退出")
         elif view == "原图":
             self.hint.config(text="框选目标后按 Ctrl+R 修正本镜头  ·  右键清除" if self.can_repair() else
@@ -2555,7 +2556,7 @@ class Studio:
         if view == "原图" and self.box is not None and self.media:
             x0, y0, x1, y1 = self.box
             sx, sy = mw / self.media.size[0], mh / self.media.size[1]
-            canvas.create_rectangle(x + sx*x0, y + sy*y0, x + sx*x1, y + sy*y1, outline=TEAL,
+            canvas.create_rectangle(x + sx*x0, y + sy*y0, x + sx*x1, y + sy*y1, outline=ACCENT,
                                     width=2, tags="box")
         index = self.frame - self.offset
         current = self.take if self.take is not None else self.track
@@ -2602,7 +2603,7 @@ class Studio:
         x, y, yaw, pitch = self.drag
         if self.vars["view"].get() == "原图":
             self.canvas.delete("box")
-            self.canvas.create_rectangle(x, y, event.x, event.y, outline=TEAL, width=2, tags="box")
+            self.canvas.create_rectangle(x, y, event.x, event.y, outline=ACCENT, width=2, tags="box")
         else:
             self.vars["yaw"].set(round(max(-180, min(180, yaw + (event.x - x) * .45)), 1))
             self.vars["pitch"].set(round(max(-90, min(90, pitch + (event.y - y) * .45)), 1))
@@ -3045,7 +3046,7 @@ class Studio:
         label(heading, f"GNM Studio {__version__}", bold=True, size=14).pack(side="left")
         credits.author_button(heading, self, previous=pop).pack(side="right")
         button(heading, "软件更新", lambda: self.updates(pop), "subtle", pady=3).pack(side="right", padx=6)
-        label(pop, "导入素材 → 选择目标 → 跟踪预览 → 计算三维表演 → 编辑与导出", fg=TEAL).pack(fill="x", pady=6)
+        label(pop, "导入素材 → 选择目标 → 跟踪预览 → 计算三维表演 → 编辑与导出", fg=ACCENT).pack(fill="x", pady=6)
         label(pop, "多人画面请先在原图上拖动选脸。视频建议先设入点和出点。保存工程会创建快照，"
                    "请保留源素材。只需更换角色或镜头时，无需重新分析。", fg=SUB,
               wraplength=ui.pixels(pop, 475), justify="left").pack(fill="x")

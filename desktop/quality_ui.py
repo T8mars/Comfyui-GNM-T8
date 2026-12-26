@@ -25,9 +25,9 @@ class QualityDialog:
         row = tk.Frame(pop, bg=ui.PANEL)
         row.pack(fill="x", pady=(0, 12))
         for i, ((key, (title, _)), swatch) in enumerate(zip(q.MATERIALS.items(),
-                                           ("#dfd5c1", "#80c3b2", "#c37c5d", "#646f84"))):
+                                           ("#725832", "#076451", "#934027", "#40546d"))):
             tile = tk.Button(row, text="  "+title+"  ", cursor="hand2", relief="flat",
-                             fg=swatch, activeforeground=swatch, activebackground=ui.LINE,
+                             fg=swatch, activeforeground=swatch, activebackground=ui.HOVER,
                              borderwidth=0, padx=7, pady=8, font=(ui.FONT, 10, "bold"),
                              command=lambda k=key: self.select(k))
             tile.grid(row=0, column=i, padx=(0 if i==0 else 4, 0), sticky="ew")
@@ -49,7 +49,7 @@ class QualityDialog:
         self.sound = ttk.Checkbutton(extras, text="保留原声", variable=self.audio)
         self.sound.pack(side="right")
         ui.line(pop, 10)
-        self.caption = ui.label(pop, fg=ui.TEAL, size=10, bold=True)
+        self.caption = ui.label(pop, fg=ui.ACCENT, size=10, bold=True)
         self.caption.pack(fill="x")
         self.hint = ui.label(pop, fg=ui.SUB, wraplength=ui.pixels(pop, 345), justify="left")
         self.hint.pack(fill="x", pady=(4, 14))
@@ -63,7 +63,7 @@ class QualityDialog:
     def select(self, key):
         self.mat.set(key)
         for name, tile in self.tiles.items():
-            tile.configure(bg=("#34454d" if key == name else ui.BG),
+            tile.configure(bg=(ui.DEEP if key == name else ui.BG),
                            text=("✓ " if key == name else "  ")+q.MATERIALS[name][0])
 
     def sync(self):
@@ -92,8 +92,8 @@ class QualityDialog:
             error = "当前范围有缺失帧，请补齐短缺口或调整位置。"
         elif w*h > q.MAX_PIXELS:
             error = "画幅超出 4K 像素限制，请在上方改选较小的输出尺寸。"
-        self.hint.configure(text=error or note, fg="#f8bb83" if error else ui.SUB)
-        self.start.configure(state="disabled" if error else "normal")
+        self.hint.configure(text=error or note, fg=ui.RED if error else ui.SUB)
+        ui.enabled(self.start, not error)
 
     def apply(self):
         if self.app.busy:

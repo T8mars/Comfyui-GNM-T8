@@ -32,7 +32,7 @@ class _Editor:
         self.calibrate_btn.pack(side="left")
         ui.button(bar, "另存预设…", self.save_preset).pack(side="right")
         ui.button(bar, "载入预设…", self.load_preset).pack(side="right", padx=6)
-        self.summary = ui.label(pop, size=9, bold=True, fg=ui.TEAL)
+        self.summary = ui.label(pop, size=9, bold=True, fg=ui.ACCENT)
         self.summary.pack(fill="x", pady=(10, 4))
 
         self._table()
@@ -130,7 +130,7 @@ class _Editor:
             text += f"    ·    {missing} 项 ID 待修正"
         if not count:
             text += "    ·    请至少绑定一项"
-        self.summary.configure(text=text, fg=ui.WARN if missing or not count else ui.TEAL)
+        self.summary.configure(text=text, fg=ui.WARN if missing or not count else ui.ACCENT)
         ui.enabled(self.unlink, self.catalog is not None)
         ui.enabled(self.calibrate_btn, bool(self.catalog and self.catalog.limits and count and not missing))
 
@@ -238,7 +238,7 @@ class _Editor:
         box.pack(fill="both", expand=True, pady=7)
         listing = tk.Listbox(box, bd=0, highlightthickness=0, height=11, width=50, activestyle="none",
                              font=(ui.FONT, 9), bg=ui.SOFT, fg=ui.TEXT, exportselection=False,
-                             selectbackground=ui.DEEP, selectforeground=ui.TEAL)
+                             selectbackground=ui.DEEP, selectforeground=ui.ACCENT)
         scroll = ttk.Scrollbar(box, orient="vertical", command=listing.yview)
         listing.config(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y")

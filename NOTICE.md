@@ -8,7 +8,7 @@ GitHub 提供程序、原生节点和源码，不附带模型权重、Python 解
 
 ## GNM 与样例
 
-- Google LLC，GNM Team，[Google GNM](https://github.com/google/GNM/tree/69a73d4e70c0daacdb2af9e71cc8e52260868781)，Apache License 2.0。保留部分运行模块、表情转换代码与拟合顶点分组。改为包内相对导入，增加 Windows 中文路径适配、OpenXR 反向表情控制支持和可选的精修步骤编译缓存适配，排除上游演示界面、笔记本与非必要后端。对应许可证和声明位于 `gnmstudio/_google/LICENSE`、`gnmstudio/_google/NOTICE.txt`。筛选脚本为源码包内的 `tools/vendor.py`。
+- Google LLC，GNM Team，[Google GNM](https://github.com/google/GNM/tree/69a73d4e70c0daacdb2af9e71cc8e52260868781)，Apache License 2.0。保留部分运行模块、表情转换代码与拟合顶点分组。改为包内相对导入，增加 Windows 中文路径适配、OpenXR 反向表情控制支持、精修路由类型的静态解析和可选的精修步骤编译缓存适配，排除上游演示界面、笔记本与非必要后端。对应许可证和声明位于 `gnmstudio/_google/LICENSE`、`gnmstudio/_google/NOTICE.txt`。筛选脚本为源码包内的 `tools/vendor.py`。
 - 权重来源为 [GNM v4 形状](https://huggingface.co/google/gnm-v4/tree/8d61589a34a9d2edbaf29a36bf280421f3aab632)、[GLR v4](https://huggingface.co/google/glr-v4/tree/e7139c988ea7c1c6f0fc481fc0a5d7198f0f217a)、[GMR v4](https://huggingface.co/google/gmr-v4/tree/d035e2875e132e7b82924862c5e05974b041364c) 与 [GNM Expression Mapper v4](https://huggingface.co/google/gnm-expression-mapper-v4/tree/90363294a9c1d3cefc2e983c6ab9e75ae34d178f)。GNM 系列模型使用 Apache License 2.0。镜像表 `gnmstudio/mirror_v4.npy` 由 v4 头部表情基及镜像顶点对应关系计算，是近似的对称映射。顶点查找表 `gnmstudio/mirror_vertices.npy` 由同一头部模型的左右对应关系导出，制作步骤在 `tools/mirror.py`。
 - First-Take 示例与演示片使用 Google GNM 仓库[合成示例](https://github.com/google/GNM/blob/69a73d4e70c0daacdb2af9e71cc8e52260868781/gnm/prediction/fitter/sample_data/README.md)中的人像和视频。裁剪拼接、角色参数、几何渲染、三画面对照和排版由本项目完成。配套练习素材包含左右并置的换位示例及添加的测试音轨，详见相应示例目录中的 CREDITS.txt。
 
@@ -16,7 +16,7 @@ GitHub 提供程序、原生节点和源码，不附带模型权重、Python 解
 
 **原生扩展使用与再分发**　Windows x64 版的 `gnm_cuda.dll` 和 `gnm_tensor.dll` 为本项目的可选计算扩展。内含的 NVIDIA 运行库部分只供随附应用访问。不得提取后作为独立 SDK 分发，不得删除权利声明或变更 NVIDIA 组件的许可。使用及再分发应遵守随附 `gnmstudio/cuda/EULA-NVIDIA.txt` 及适用的 [CUDA Toolkit 12.8 协议和补充条款](https://docs.nvidia.com/cuda/archive/12.8.0/eula/index.html)，包括第 1.1.2、1.2、2.1、2.2 节及附件 2.6。显卡驱动及开发工具需另行取得。第三方厂商名称仅用来说明来源和兼容性。
 
-- [OpenCV YuNet](https://huggingface.co/opencv/face_detection_yunet/tree/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310) 用于检查多人场景。Copyright © 2020 Shiqi Yu，MIT。许可文本位于 `gnmstudio/yunet`。离线包沿用原始目录，外部模型可放入 `opencv/yunet`。
+- [OpenCV YuNet](https://huggingface.co/opencv/face_detection_yunet/tree/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310) 用于检查多人场景。Copyright © 2020 Shiqi Yu，MIT。许可文本位于 `gnmstudio/yunet`。完整离线包与共享模型库使用相同相对路径，模型放入 `opencv/yunet`。
 - Windows GPU 实验路径使用 [Microsoft.Direct3D.DXC 1.10.2611.19](https://www.nuget.org/packages/Microsoft.Direct3D.DXC/1.10.2611.19) 的 x64 dxcompiler.dll 和 dxil.dll。按该版本的上游许可表，两个库适用 `LICENSE-LLVM.txt`。再分发时保留版权、条件及免责声明。`gnmstudio/dxc` 同时保留上游附带的 `LICENSE-MS.txt`。
 - **SM 12.0 扩展** 的混合精度投影、融合的 FP32 归一化和转置、构建与核验逻辑见 `gnmstudio/cuda/tensor_kernels.cu`、`gnmstudio/cuda/exact_ops.cuh`、`gnmstudio/cuda/tensor.py` 和 `tools/build_tensor.py`。Windows x64 库 `gnm_tensor.dll` 使用相同的 NVIDIA 运行时许可。该库与基础 `gnm_cuda.dll` 的接口及摘要配对，Studio 和节点各自加载随包副本。混合精度与逐帧核验是可选路径。
 - **CUDA · 精确预测** 的 GMR 及固定框大 GLR 的 FP32 实现、模型读取和构建工具见 `gnmstudio/cuda` 和 `tools/build_cuda.py`。Windows x64 库 `gnm_cuda.dll` 静态链接 CUDA 12.8 运行时，许可文本见 `gnmstudio/cuda/EULA-NVIDIA.txt`。运行时需要兼容的 NVIDIA 显卡与驱动。两种 GMR 相机输入各有独立计算图，共享模型权重与串行复用的工作区。小型 GLR 的前 73 个算子另外实现了 CUDA FP32 编码，经本机三组对照后使用。后续运算由 LiteRT CPU 完成，拆分仅发生在内存中。原模型文件保持不变。

@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: relative imports and static annotation parsing, 2026-12-26.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -19,7 +19,6 @@ from collections.abc import Iterator, Mapping, Sequence
 import dataclasses
 import enum
 import functools
-import re
 import sys
 import types
 from typing import Any, ClassVar, Final, Generic, Self, TypeAlias, TypeVar, Union, get_args, get_origin, overload
@@ -37,9 +36,6 @@ VALID_ROOTS: Final[frozenset[str]] = frozenset(
 
 _ROUTING_KEY_TEMPLATE_KEY: Final[str] = "routing_key_template"
 _MISSING_DEFAULT: Final[object] = object()
-_KEY_ANNOTATION_PATTERN: Final[re.Pattern[str]] = re.compile(
-    r"(?:^|[\s\[|,(\.])Key(?:\[|\s|\||\]|\)|$)"
-)
 
 
 class Access(enum.Flag):
@@ -651,13 +647,8 @@ def _is_key_type_annotation(
 ) -> bool:
   """Returns True if `field_type` is `Key` or a union containing `Key`."""
   if isinstance(field_type, str):
-    try:
-      resolved = eval(  # pylint: disable=eval-used
-          field_type, dict(globalns or {}), {"Key": Key}
-      )
-    except (NameError, SyntaxError, TypeError, AttributeError):
-      return bool(_KEY_ANNOTATION_PATTERN.search(field_type))
-    return _is_key_type_annotation(resolved)
+    from ....routing_types import key_annotation
+    return key_annotation(field_type, Key, globalns)
   if field_type is Key or get_origin(field_type) is Key:
     return True
   origin = get_origin(field_type)

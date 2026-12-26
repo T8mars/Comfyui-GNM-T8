@@ -35,7 +35,9 @@
       ],
       "title": "表情映射  ·  OpenXR",
       "properties": {
-        "Node name for S&R": "GNMLoadAssets"
+        "Node name for S&R": "GNMLoadAssets",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "auto",
@@ -82,7 +84,9 @@
       ],
       "title": "01  /  载入最近保存的参数",
       "properties": {
-        "Node name for S&R": "GNMLoadTake"
+        "Node name for S&R": "GNMLoadTake",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "output/GNM",
@@ -147,7 +151,9 @@
       ],
       "title": "02  /  选择通道与帧号",
       "properties": {
-        "Node name for S&R": "GNMExpressionCurves"
+        "Node name for S&R": "GNMExpressionCurves",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "0",
@@ -195,7 +201,9 @@
       ],
       "title": "03  /  导出 JSON 和 CSV",
       "properties": {
-        "Node name for S&R": "GNMSaveTake"
+        "Node name for S&R": "GNMSaveTake",
+        "cnr_id": "gnm-t8",
+        "ver": "1.6.0"
       },
       "widgets_values": [
         "openxr",

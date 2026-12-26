@@ -1,4 +1,8 @@
-# GNM 1.5.0 本机复测
+# GNM 1.6.0 本机复测
+
+## 验证 Manager 安装包
+
+在单独的 Git 检出目录使用官方 Comfy CLI。先运行 `comfy --skip-prompt --no-enable-telemetry node validate`，再运行 `comfy --skip-prompt --no-enable-telemetry node pack` 和 `python tools/verify_registry.py node.zip --tag v1.6.0`。为避免 Git 转义中文文件名，请先按项目 README 配置 `core.quotepath=false`，只影响当前进程。将校验通过的压缩包解压到一个新的 `gnm-t8` 目录，作为 `tools/comfy_queue.py --package` 参数即可通过原生宿主测试根入口。测试工具同时兼容手动安装版的扁平目录。测试副本中的模型替换只使用从给定模型库复制的文件。
 
 从源码根目录运行以下 PowerShell 示例。需要含 Tk 的 Windows x64 Python 3.12 及本项目桌面依赖。全部样片均可使用随附的合成人像。请自行保管测试目录，导出的 NPZ、视频和原始测试日志可能包含素材或本地路径。
 
@@ -200,6 +204,8 @@ $env:GNM_RENDER_RUNTIME = (Resolve-Path "$release\GNM-Studio\runtime\gnm_render"
 `$inputs` 指离线文件根目录。上例的图文手册和演示片来自已审阅的交付目录。搭建基础包可以省略精渲及图文资源，同时省略 `--full`。完整校验会检查独立精渲组件清单、实际文件哈希、额外文件、主模型和各项必需资产。
 
 ## 交付检查
+
+用 `tools/demo.py --node-output` 指向独立队列的 `host/output/GNM` 目录。当同一轮还测试了变帧率视频，脚本读取 `07_animation.json` 和 `08_resume.json`，按任务记录选择动画、参数和视频。没有任务记录时，请使用只包含一组已核对素材的新目录。多组输出、文件缺失或目录外文件会让构建停止。
 
 用 `verify_archive.py 压缩包路径 --extract 新目录` 复读 ZIP，校验路径、CRC、模型清单、原生库及解压前后内容。完整交付目录可单独执行 `verify_release.py 发行目录` 复核主清单与展开文件清单。若有已知的主清单摘要，用 `--manifest-sha256` 另行核对。两份清单均只核对列出的文件，不会扫描或删除后来创建的用户工程。
 

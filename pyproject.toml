@@ -1,0 +1,41 @@
+[project]
+name = "gnm-t8"
+version = "1.6.0"
+description = "16 native nodes for local GNM v4 head reconstruction, video performance tracking, retargeting, masks, mesh, OpenXR and Live2D export. Includes 8 workflows."
+requires-python = ">=3.12"
+license = { file = "NOTICE.md" }
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "pillow>=10.4",
+    "opencv-python-headless>=4.10",
+    "ai-edge-litert>=2.5.0",
+    "absl-py",
+    "etils[epath,enp]",
+    "immutabledict",
+    "importlib_resources",
+    "jaxtyping",
+    "typeguard==2.13.3",
+    "opt-einsum",
+    "trimesh",
+    "rtree",
+    "tqdm",
+    "imageio",
+    "einops",
+    "av>=14",
+    "threadpoolctl",
+]
+classifiers = [
+    "Operating System :: Microsoft :: Windows",
+    "Environment :: GPU :: NVIDIA CUDA",
+]
+
+[project.urls]
+Repository = "https://github.com/T8mars/Comfyui-GNM-T8"
+Documentation = "https://github.com/T8mars/Comfyui-GNM-T8/blob/main/ComfyUI_GNM/README.md"
+Issues = "https://github.com/T8mars/Comfyui-GNM-T8/issues"
+
+[tool.comfy]
+PublisherId = "t8star"
+DisplayName = "GNM · 3D Head & Performance (T8star)"
+Icon = "https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/gnm.png"

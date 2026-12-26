@@ -1,6 +1,12 @@
 """GNM for ComfyUI. Node discovery must not import the inference stack."""
 
-__version__ = "1.5.0"
+import sys
+
+__version__ = "1.6.0"
+
+if sys.version_info < (3, 12):
+    raise ImportError("GNM v4 需要 Python 3.12 或更高版本。请在独立的 ComfyUI 3.12 / 3.13 环境中安装节点。")
+
 
 from .host import register_paths
 from .nodes import NODES

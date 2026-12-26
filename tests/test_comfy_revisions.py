@@ -39,6 +39,26 @@ class TestFileRevision(unittest.TestCase):
         self.assertNotEqual(assets.digest(assets.signature(self.file)), digest)
 
     @unittest.skipUnless(os.name == "nt", "Windows FILE_BASIC_INFO")
+    def test_rapid_replacements_do_not_reuse_a_coarse_clock_tick(self):
+        old = self.file.stat()
+        stamps = set()
+        for number in range(64):
+            payload = number.to_bytes(8, "little")
+            self.file.write_bytes(payload)
+            os.utime(self.file, ns=(old.st_atime_ns, old.st_mtime_ns))
+            signature = assets.signature(self.file)
+            self.assertNotIn(signature, stamps)
+            stamps.add(signature)
+            self.assertEqual(assets.digest(signature), hashlib.sha256(payload).hexdigest())
+
+    def test_cancellation_during_a_revision_probe_is_not_a_clock_failure(self):
+        with patch.object(assets.os, "name", "nt"), patch.object(assets, "_windows_clock") as clock:
+            clock.return_value.side_effect = InterruptedError("stop")
+            with self.assertRaises(InterruptedError), patch.object(assets, "_digest_file") as digest:
+                assets.file_revision(self.file)
+            digest.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "Windows FILE_BASIC_INFO")
     def test_native_clock_reads_without_copying_data_or_leaking_handles(self):
         with patch.object(assets, "_digest_file", side_effect=AssertionError("read model payload")):
             values = {assets.file_revision(self.file) for _ in range(40)}

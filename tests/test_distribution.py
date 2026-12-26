@@ -18,7 +18,7 @@ class Distribution(unittest.TestCase):
         self.build=Path(t.name)/'发行 试验'
 
     def script(self,name,*options,success=True):
-        result=subprocess.run([sys.executable,'-B','-S',str(ROOT/'tools'/name),*map(str,options)],
+        result=subprocess.run([sys.executable,'-I','-B','-S',str(ROOT/'tools'/name),*map(str,options)],
                               cwd=ROOT,capture_output=True,text=True,encoding='utf8',errors='replace')
         self.assertEqual(result.returncode==0,success,result.stdout+result.stderr)
         return result
@@ -57,6 +57,28 @@ class Distribution(unittest.TestCase):
         original=bundle.stat().st_mtime_ns
         self.script('package.py','--only','plugin','--build-dir',self.build,'--output',out,success=False)
         self.assertEqual(original,bundle.stat().st_mtime_ns)
+
+    def test_program_staging_excludes_loose_weights_at_every_level(self):
+        from unittest.mock import patch
+        from tools import portable
+        source=self.build/'src'
+        core=source/'gnmstudio'
+        for sub in (core,core/'nested',source/'ComfyUI_GNM'):
+            sub.mkdir(parents=True)
+            for name in ('loose.ONNX','cache.bin','gnm_body.npz','gnm_head.npz','gnm_openxr_head.npz'):
+                (sub/name).write_bytes(b'not a program file')
+            (sub/'code.py').write_bytes(b'')
+        from tools.package import PRACTICE
+        for name in ('NOTICE.md','pyproject.toml',*('examples/Workflow-Media/'+n for n in PRACTICE)):
+            dest=source/name
+            dest.parent.mkdir(exist_ok=True,parents=True)
+            dest.write_bytes(b'')
+        out=self.build/'out'
+        with patch.object(portable,'ROOT',source),patch.object(portable,'OUT',out/'GNM-Studio'):
+            portable.sync_plugin()
+            portable.sync_desktop()
+        self.assertEqual(len(list(out.rglob('code.py'))),5)
+        self.assertFalse([p for p in out.rglob('*') if p.suffix.lower() in {'.npz','.onnx','.bin'}])
 
     def test_guards_precede_copy_or_compile(self):
         existing=self.build/'GNM-Studio'/'data/projects/First-Take'

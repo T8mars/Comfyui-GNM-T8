@@ -13,7 +13,7 @@ from desktop import components as ui
 
 MODES = {"自动估计与补偿": "auto", "关闭尺度推算": "fixed"}
 JOINTS = (11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28)
-COLORS = (ui.TEAL, ui.BLUE, ui.WARN, ui.RED)
+COLORS = (ui.GOOD, ui.BLUE, ui.WARN, ui.RED)
 LABELS = ("观测", "补间", "保持", "缺失")
 
 
@@ -153,7 +153,7 @@ class Inspector:
         values = row(5, 5)
         self.original = ui.label(values, fg=ui.SUB)
         self.original.pack(side="left")
-        self.final = ui.label(values, fg=ui.TEAL, bold=True)
+        self.final = ui.label(values, fg=ui.ACCENT, bold=True)
         self.final.pack(side="left", padx=14)
         self.pins = ui.label(values, fg=ui.WARN, size=8)
         self.pins.pack(side="right")
@@ -374,7 +374,7 @@ class Inspector:
 
         if m.depth_keys:
             line(baseline(m), ui.SUB, 1)
-        line(m.translation[:, 2], ui.TEAL, 2)
+        line(m.translation[:, 2], ui.ACCENT, 2)
         if m.depth_keys:
             keyed = np.fromiter(m.depth_keys, dtype=int)
             for k in keyed[np.unique(x[keyed], return_index=True)[1]]:

@@ -11,17 +11,17 @@ from markdown_it import MarkdownIt
 ROOT=Path(__file__).resolve().parents[1]
 
 CSS="""
-:root{color-scheme:dark;--bg:#10151c;--panel:#19212c;--line:#303a48;--text:#e1ebf6;--muted:#a4b4c7;--a:#72e5c7}
+:root{color-scheme:light;--bg:#fffafd;--panel:#f8fafc;--line:#dbe2ec;--text:#0f172a;--muted:#475569;--a:#be185d}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.85 'Microsoft YaHei UI','Microsoft YaHei',system-ui,sans-serif;overflow-wrap:anywhere}
-a{color:var(--a);text-decoration:none}a:hover,a:focus-visible{text-decoration:underline}
-::selection{color:#08151b;background:var(--a)}
+a{color:var(--a);text-decoration:none}a:hover,a:focus-visible{text-decoration:underline}a:focus-visible{outline:3px solid #3156c8;outline-offset:3px}
+::selection{color:#fff;background:var(--a)}
 nav,main{max-width:1430px;padding:0 4vw;margin:auto}
 nav{padding-block:22px;display:flex;align-items:center;justify-content:space-between;font-size:.92em}
-nav strong{font-size:21px;letter-spacing:1px;font-weight:800;color:#ecf3fa}
+nav strong{font-size:21px;letter-spacing:1px;font-weight:800;color:#0f172a}
 nav b{color:var(--a);margin-left:8px;font-size:17px}
 nav div{display:flex;gap:26px}
-header{border-bottom:1px solid var(--line)}
+header{border-bottom:1px solid #f7d2e1;background:#ffedf3}
 main{display:grid;grid-template-columns:225px minmax(0,1fr);gap:4.6vw;margin-block:40px 92px}
 aside{position:sticky;top:24px;align-self:start;border-right:1px solid var(--line);padding-right:22px;max-height:92vh;overflow:auto}
 aside p{font-size:13px;color:var(--a);margin:0 0 14px;letter-spacing:2px}
@@ -29,28 +29,28 @@ aside a{display:block;color:var(--text);font-size:16px;line-height:1.6;padding:6
 aside a.sub{padding-left:16px;font-size:14px;color:var(--muted)}
 aside a:hover{color:var(--a)}
 article{max-width:1050px}
-.hero{display:grid;grid-template-columns:0.83fr 1fr;gap:26px;align-items:center;background:linear-gradient(114deg,#1c3237,#151e28 65%);border:1px solid #2e454c;border-radius:19px;padding:32px}
+.hero{display:grid;grid-template-columns:0.83fr 1fr;gap:26px;align-items:center;background:linear-gradient(114deg,#ffedf3,#f5f7ff 65%);border:1px solid #f7d2e1;border-radius:19px;padding:32px}
 .hero small{color:var(--a);font-size:14px;letter-spacing:1.5px}
 .hero p{color:var(--muted);font-size:15px;margin-block:12px 22px}
-.hero a{display:inline-block;font-weight:bold;background:var(--a);color:#102624;border-radius:7px;padding:9px 19px;font-size:16px}
-.hero img{width:100%;height:auto;border-radius:9px}
+.hero a{display:inline-block;font-weight:bold;background:var(--a);color:#fff;border-radius:7px;padding:9px 19px;font-size:16px}
+.hero img{width:100%;height:auto;border-radius:9px;border:1px solid var(--line)}
 h1{font-size:clamp(26px,3.1vw,45px);margin:8px 0;line-height:1.3;letter-spacing:.02em}
 h2{font-size:30px;margin:60px 0 22px;padding-top:24px;border-top:1px solid var(--line);line-height:1.45}
 h3{font-size:22px;line-height:1.5;color:var(--a);margin:40px 0 15px}
 h2,h3{scroll-margin-top:20px}
-h2:target,h3:target{color:#88f1d6}
+h2:target,h3:target{color:#9d174d}
 ol,ul{padding-left:1.7em}li{padding-left:4px;margin:10px 0}li::marker{color:var(--a);font-weight:700}
-strong{color:#f6faff}
-code{font: .91em/1.6 Consolas,'Microsoft YaHei',monospace;color:#9ce8df;background:#1a2c33;padding:.15em .35em;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere}
-pre{padding:18px;background:#0b111a;border:1px solid var(--line);border-radius:12px;white-space:pre-wrap}pre code{background:none;padding:0}
+strong{color:#0f172a}
+code{font: .91em/1.6 Consolas,'Microsoft YaHei',monospace;color:#9d174d;background:#fce7f3;padding:.15em .35em;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+pre{padding:18px;background:#f8fafc;border:1px solid var(--line);border-radius:12px;white-space:pre-wrap}pre code{background:none;padding:0}
 table{width:100%;border-collapse:separate;border-spacing:0;margin:20px 0;border-radius:10px;border:1px solid var(--line);overflow:hidden;font-size:.94em}
 th,td{text-align:left;vertical-align:top;padding:13px 16px}
-th{color:var(--a);background:#1e3037}
+th{color:var(--a);background:#fdf2f8}
 td{border-top:1px solid var(--line)}
 td:first-child,th:first-child{width:27%;font-weight:bold}
 tr:nth-child(2n){background:var(--panel)}
-figure{margin:28px 0 32px;padding:10px;border:1px solid var(--line);border-radius:14px;background:#171e27}
-figure img{max-width:100%;display:block;margin:auto;border-radius:8px}
+figure{margin:28px 0 32px;padding:10px;border:1px solid var(--line);border-radius:14px;background:#ffffff}
+figure img{max-width:100%;display:block;margin:auto;border-radius:8px;border:1px solid var(--line)}
 .pair{display:grid;grid-template-columns:2fr 3fr;gap:14px;align-items:start;margin:24px 0}
 .pair figure{margin:0}
 @media(max-width:660px){.pair{grid-template-columns:1fr}}
@@ -89,7 +89,7 @@ def create(screens,body,guide,out):
         '选设备与控制内存':(screens/'05-openxr.png','在表演面板打开曲线窗口，点选张颌、闭眼或嘴角通道，点击曲线可直接定位。'),
     }
     def figure(file,caption):
-        return (f'<figure><img loading="lazy" src="{img(file)}" alt="{escape(caption)}">'
+        return (f'<figure><img data-scene="{escape(file.stem)}" loading="lazy" src="{img(file)}" alt="{escape(caption)}">'
                 f'<figcaption>{escape(caption)}</figcaption></figure>')
     for index in range(1,len(parts),2):
         marks,word=parts[index].split(' ',1)
@@ -129,7 +129,7 @@ def create(screens,body,guide,out):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
 <title>{escape(title[2:])}</title><style>{CSS}</style></head>
-<body id="top"><header><nav><strong>GNM <b>STUDIO 1.5　·　By:T8star</b></strong>
+<body id="top"><header><nav><strong>GNM <b>STUDIO 1.6　·　By:T8star</b></strong>
 <div><a href="#{anchors['ComfyUI 节点']}">ComfyUI 节点</a><a href="#{anchors['常见问题']}">常见问题</a><a href="./GNM-Demo.mp4">观看演示</a></div>
 </nav></header><main>
 <aside aria-label="目录"><p>操作指南</p>{''.join(links)}</aside>

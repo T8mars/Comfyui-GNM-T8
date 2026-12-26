@@ -140,7 +140,7 @@ class MotionEditor:
         self.cancel_button.pack(side="right", padx=(3, 10), pady=3)
         self.progress = ttk.Progressbar(footer, maximum=1., length=ui.pixels(win, 130))
         self.progress.pack(side="right", padx=3)
-        self.status_label = ui.label(footer, textvariable=self.status, width=1, fg=ui.TEAL, padx=14)
+        self.status_label = ui.label(footer, textvariable=self.status, width=1, fg=ui.ACCENT, padx=14)
         self.status_label.pack(fill="x", expand=True, pady=8)
         ui.tooltip(self.status_label, lambda: self.status.get())
         self.status_label.bind("<Button-1>", self.reveal)
@@ -150,7 +150,7 @@ class MotionEditor:
         side.pack_propagate(False)
         side.pack(side="right", fill="y", padx=(1, 0), pady=(2, 0))
         panel = side.body
-        ui.label(panel, "视频分析", bold=True, size=10, fg=ui.TEAL).pack(fill="x", pady=(2, 6))
+        ui.label(panel, "视频分析", bold=True, size=10, fg=ui.ACCENT).pack(fill="x", pady=(2, 6))
         self.choose_button = self.action(panel, "选取全身视频", self.choose, icon="import",
                                           hint="建议只保留一人，手脚均在画面内")
         self.choose_button.pack(fill="x", pady=(0, 3))
@@ -194,7 +194,7 @@ class MotionEditor:
                                            hint="使用当前摆姿的体型、表情和手指，按原片时间计算身体动作")
         self.analyze_button.pack(fill="x")
         ui.line(panel, 9)
-        ui.label(panel, "检查与调整", bold=True, size=10, fg=ui.TEAL).pack(fill="x", pady=(1, 4))
+        ui.label(panel, "检查与调整", bold=True, size=10, fg=ui.ACCENT).pack(fill="x", pady=(1, 4))
         self.summary_label = ui.label(panel, textvariable=self.summary, fg=ui.SUB, size=9,
                                        justify="left", wraplength=ui.pixels(panel, 242))
         self.summary_label.pack(fill="x", pady=3)
@@ -224,7 +224,7 @@ class MotionEditor:
         ui.label(panel, "取回一帧，在身体摆姿中调整。\n返回此处写回该帧的关节旋转。", fg=ui.MUTED,
                  size=8, justify="left").pack(fill="x", pady=6)
         ui.line(panel, 5)
-        ui.label(panel, "动画材质", bold=True, size=10, fg=ui.TEAL).pack(fill="x", pady=(3, 4))
+        ui.label(panel, "动画材质", bold=True, size=10, fg=ui.ACCENT).pack(fill="x", pady=(3, 4))
         self.skin_button = self.action(panel, "采用摆姿窗口的贴图", self.skin,
                                         hint="未载入自绘图集时使用示例运动服，GLB 内嵌当前贴图")
         self.skin_button.pack(fill="x")
@@ -239,7 +239,7 @@ class MotionEditor:
         for title, var in (("对照", self.compare), ("观测点", self.overlay), ("骨架", self.skeleton)):
             ttk.Checkbutton(box, text=title, variable=var, command=self.request).pack(side="left", padx=1)
         ui.button(box, "重置视角", self.home, "subtle", hint="右键画面也可以重置机位").pack(side="right")
-        self.badge_label = ui.label(box, textvariable=self.badge, fg=ui.TEAL, size=8, width=1, anchor="e")
+        self.badge_label = ui.label(box, textvariable=self.badge, fg=ui.ACCENT, size=8, width=1, anchor="e")
         self.badge_label.pack(side="right", fill="x", expand=True, padx=5)
 
         transport = tk.Frame(win, bg=ui.PANEL, padx=7, pady=6)
@@ -280,7 +280,7 @@ class MotionEditor:
 
     def notice(self, text, error=False, output=None):
         self.last_output = Path(output) if output else None
-        self.status_label.configure(fg=ui.WARN if error else ui.TEAL, cursor="hand2" if output else "arrow")
+        self.status_label.configure(fg=ui.WARN if error else ui.ACCENT, cursor="hand2" if output else "arrow")
         self.status.set(str(text).splitlines()[0] if text else "")
 
     def reveal(self, _event=None):
@@ -507,7 +507,7 @@ class MotionEditor:
         self.depth_button.configure(text=f"深度与遮挡…     {z:+.1f} cm")
         if self.inspector is not None:
             self.inspector.refresh()
-        self.badge_label.configure(fg=ui.TEAL if m.valid[i] or m.edited[i] else ui.WARN)
+        self.badge_label.configure(fg=ui.ACCENT if m.valid[i] or m.edited[i] else ui.WARN)
         self.timeline.frame = i
         self.timeline.follow()
         self.timeline.draw()

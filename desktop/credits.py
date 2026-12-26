@@ -48,11 +48,11 @@ def author_button(parent, studio, previous=None):
 
 def brand(bar, studio):
     """Keep the byline available even when space for the wordmark is limited."""
-    panel = tk.Frame(bar, bg=ui.PANEL)
+    panel = tk.Frame(bar, bg=bar["bg"])
     panel.pack(side="left", padx=(0, 9))
     logo = ui.label(panel, image=studio.brand)
     title = ui.label(panel, "GNM", bold=True, size=14)
-    subtitle = ui.label(panel, "STUDIO", fg=ui.TEAL, mono=True, bold=True, size=12)
+    subtitle = ui.label(panel, "STUDIO", fg=ui.ACCENT, mono=True, bold=True, size=12)
     byline = author_button(panel, studio)
     parts = ((logo, 6), (title, 4), (subtitle, 9))
     for column, (part, gap) in enumerate(parts):
@@ -83,7 +83,7 @@ def show(studio):
     notice = tk.StringVar(pop, "点击站点打开浏览器，或按 Ctrl+C 复制。")
     heading = tk.Frame(pop, bg=ui.PANEL)
     heading.pack(fill="x")
-    ui.label(heading, image=ui.glyph(pop, "brand", ui.TEAL, 30)).pack(side="left", padx=(0, 8))
+    ui.label(heading, image=ui.glyph(pop, "brand", ui.ACCENT, 30)).pack(side="left", padx=(0, 8))
     ui.label(heading, AUTHOR, mono=True, size=16, bold=True).pack(side="left")
     ui.label(heading, "作者与资源", fg=ui.SUB).pack(side="left", padx=9)
 
@@ -129,7 +129,7 @@ def show(studio):
             address.selection_range(0, "end")
             report("剪贴板不可用，请从地址栏手动复制。", ui.WARN)
         else:
-            report(f"已复制 {name} 链接", ui.TEAL)
+            report(f"已复制 {name} 链接", ui.ACCENT)
 
     def open_link(name, url):
         select(url)
@@ -138,7 +138,7 @@ def show(studio):
         except (OSError, webbrowser.Error):
             opened = False
         if opened:
-            report(f"已向浏览器发送 {name} 链接", ui.TEAL)
+            report(f"已向浏览器发送 {name} 链接", ui.ACCENT)
         else:
             report("浏览器未打开，请复制链接后手动访问。", ui.WARN)
 

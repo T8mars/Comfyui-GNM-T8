@@ -8,10 +8,10 @@ import re
 from urllib.parse import unquote
 
 CSS="""
-:root{color-scheme:dark;--bg:#10151c;--line:#33404d;--box:#19212b;--text:#edf4fa;--sub:#b1c0ce;--accent:#75e6ca}
+:root{color-scheme:light;--bg:#fffafd;--line:#dbe2ec;--box:#ffffff;--text:#0f172a;--sub:#475569;--accent:#be185d}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--text);margin:0;font:16px/1.75 "Microsoft YaHei UI","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-header{border-bottom:1px solid var(--line);background:#151c24}
+header{border-bottom:1px solid var(--line);background:#ffedf3}
 .wrap{width:min(1280px,92%);margin:auto}
 .bar,.logo,.links,footer,.heading,nav{display:flex;align-items:center;flex-wrap:wrap}
 .bar,.heading,footer{justify-content:space-between;gap:16px}
@@ -19,34 +19,34 @@ header{border-bottom:1px solid var(--line);background:#151c24}
 .logo b{font-size:14px;letter-spacing:.08em;color:var(--accent)}
 .logo small{font-size:13px;color:var(--sub);font-weight:450;margin-left:6px;border-left:1px solid var(--line);padding-left:14px}
 nav{gap:24px;font-size:15px}nav a{color:var(--sub)}
-a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,video:focus-visible{outline:3px solid #f4d584;outline-offset:5px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,video:focus-visible{outline:3px solid #3156c8;outline-offset:5px}
 p,h1,h2,h3{margin:0}
 h1{font-size:clamp(30px,3.35vw,51px);line-height:1.34;letter-spacing:.01em;margin:16px 0}
 h2{font-size:26px;line-height:1.5}h3{font-size:19px}
 p,li,small,footer{color:var(--sub)}small,footer{font-size:14px}
 main{padding:34px 0 22px}section{scroll-margin-top:22px}
-.hero{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:4%;padding:clamp(22px,3.1vw,44px);background:linear-gradient(110deg,#183539,#17222e 62%);border:1px solid #315155;border-radius:18px;align-items:center}
+.hero{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:4%;padding:clamp(22px,3.1vw,44px);background:linear-gradient(110deg,#ffedf3,#f2f5ff 62%);border:1px solid #f7d2e1;border-radius:18px;align-items:center}
 .eyebrow{font-size:14px;letter-spacing:.08em;color:var(--accent)}
 .links{gap:11px;margin-top:22px}
-.button{display:inline-block;line-height:1.6;padding:10px 18px;border-radius:8px;border:1px solid #658286;color:var(--text);font-weight:600}
-.button:hover{background:#2c474a;text-decoration:none}
-.primary{background:var(--accent);color:#092520;border-color:var(--accent)}.primary:hover{background:#a2f2dc}
-figure{margin:0}video{display:block;width:100%;aspect-ratio:16/9;background:#0e1319;border:1px solid #344657;border-radius:10px}
+.button{display:inline-block;line-height:1.6;padding:10px 18px;border-radius:8px;border:1px solid #de94af;color:var(--text);font-weight:600}
+.button:hover{background:#fce7f3;text-decoration:none}
+.primary{background:var(--accent);color:#ffffff;border-color:var(--accent)}.primary:hover{background:#9d174d}
+figure{margin:0}video{display:block;width:100%;aspect-ratio:16/9;background:#ffffff;border:1px solid #e7ced8;border-radius:10px}
 figcaption{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:11px}
 .pair,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
 article,.panel{background:var(--box);border:1px solid var(--line);border-radius:13px;padding:clamp(18px,2.1vw,30px)}
 article{display:flex;flex-direction:column}
 article h2{margin:6px 0 14px}
 ol{padding-left:1.45em;margin:0 0 20px}li{padding-left:5px}li::marker{color:var(--accent)}li+li{margin-top:9px}
-strong{color:#f2f6fd}code,kbd{color:#ddf9f4;font-family:Consolas,"Microsoft YaHei UI",monospace;font-size:.94em;overflow-wrap:anywhere}
-kbd{border:1px solid #405063;border-bottom-width:2px;border-radius:4px;padding:1px 6px}
+strong{color:#0f172a}code,kbd{color:#9d174d;font-family:Consolas,"Microsoft YaHei UI",monospace;font-size:.94em;overflow-wrap:anywhere}
+kbd{border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:4px;padding:1px 6px}
 .short{margin-top:auto;border-top:1px solid var(--line);padding-top:17px;display:flex;flex-wrap:wrap;gap:8px 23px}
 .heading{margin:42px 0 17px}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.card{border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:block;background:#18222c;overflow-wrap:anywhere}
-.card:hover{border-color:#649c99;background:#1b3039;text-decoration:none}
+.card{border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:block;background:#ffffff;overflow-wrap:anywhere}
+.card:hover{border-color:#fb7299;background:#fdf2f8;text-decoration:none}
 .card p{font-size:15px;margin-top:8px}
 .panel{margin-top:24px}
-.panel h3{color:#ddf9f4;margin-bottom:7px}
+.panel h3{color:#9d174d;margin-bottom:7px}
 .panel p+p{margin-top:9px}
 footer{border-top:1px solid var(--line);padding:23px 0 40px;margin-top:12px}
 @media(max-width:930px){.hero,.pair{grid-template-columns:1fr;gap:22px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}nav{gap:14px}.hero h1 br{display:none}}
@@ -73,7 +73,10 @@ def build(folder):
     seconds = demo_duration(folder / "GNM-Demo.mp4")
     manual=(folder/'中文使用说明.html').read_text('utf8')
     anchors={name:anchor for anchor,name in re.findall(r'<a class="(?:main|sub)" href="#([^"]+)">([^<]+)',manual)}
-    poster=re.findall(r'src="(data:image/png;base64,[a-zA-Z0-9+/=]+)"',manual)[1]
+    covers=re.findall(r'<img data-scene="03-compare"[^>]*src="(data:image/png;base64,[a-zA-Z0-9+/=]+)"',manual)
+    if len(covers)!=1:
+        raise ValueError("请先用本版 tools/manual.py 生成含分屏对照的图文手册")
+    poster=covers[0]
     def guide(title,label,style=''):
         return f'<a class="{style}" href="中文使用说明.html#{anchors[title]}">{escape(label)}</a>'
     def card(title,name,intro):
@@ -92,8 +95,8 @@ def build(folder):
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src 'self' file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>GNM Studio 1.5.0 · 开始使用</title><style>{CSS}</style></head>
-<body><header><div class="wrap bar"><div class="logo">GNM <b>STUDIO</b><small>1.5.0　/　By:T8star</small></div>
+<title>GNM Studio 1.6.0 · 开始使用</title><style>{CSS}</style></head>
+<body><header><div class="wrap bar"><div class="logo">GNM <b>STUDIO</b><small>1.6.0　/　By:T8star</small></div>
 <nav aria-label="快速入口"><a href="#products">安装与启动</a><a href="中文使用说明.html">图文手册</a><a href="性能及验收报告.html">性能与验收</a>{guide('常见问题','常见问题')}</nav>
 </div></header>
 <main class="wrap">
@@ -111,7 +114,7 @@ def build(folder):
 <li>默认使用 CPU。在<strong>模型与设置</strong>中点击<strong>本机测速</strong>，核对表情误差后选择设备并保存。</li></ol>
 <div class="short"><a href="GNM-Studio/">程序文件夹</a>{guide('在自己的电脑上测速','选择加速设备')}{guide('核对 Tensor Core 精度','Tensor Core 核验')}</div></article>
 <article><div class="eyebrow">原生节点　·　使用宿主解释器</div><h2>ComfyUI_GNM</h2>
-<ol><li>把完整的 <code>ComfyUI_GNM</code> 文件夹放入宿主的 <code>custom_nodes</code>，按节点说明检查依赖。</li>
+<ol><li>在 Manager 搜索 <code>gnm-t8</code>（发布者 <code>t8star</code>），或将 <code>ComfyUI_GNM</code> 放进 <code>custom_nodes</code>。两种方式只选一种。</li>
 <li>配置模型根目录，重启宿主。可共用桌面权重，无需启动桌面版。</li>
 <li>将 <code>01_Portrait.json</code> 拖入画布，选择示例素材 <code>portrait.png</code>，排队生成角色卡。</li></ol>
 <div class="short">{guide('ComfyUI 节点','节点安装')}<a href="示例工作流/练习说明.txt">练习步骤</a><a href="示例工作流/素材/">练习素材</a></div></article>
@@ -123,7 +126,7 @@ def build(folder):
 <p>桌面按 <strong>F1 → 软件更新</strong> 可开启自动更新。点 <strong>By:T8star</strong> 可查看和复制资源链接。请保留个人工程和原始素材。</p>
 <p>可在当前目录按<a href="开始使用.txt">文字说明</a>运行校验，或查看<a href="SHA256SUMS.txt">文件摘要</a>。<a href="性能及验收报告.html">性能及验收报告</a>列出速度、精度、实测范围和限制。</p>
 </section></main>
-<footer class="wrap"><span>GNM Studio　/　ComfyUI_GNM　·　1.5.0</span><a href="GNM-Studio/NOTICE.md">第三方声明</a></footer></body></html>"""
+<footer class="wrap"><span>GNM Studio　/　ComfyUI_GNM　·　1.6.0</span><a href="GNM-Studio/NOTICE.md">第三方声明</a></footer></body></html>"""
     dest=folder/'开始使用.html'
     with dest.open('x',encoding='utf8') as file:file.write(html)
     return dest
