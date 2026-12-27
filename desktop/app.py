@@ -13,6 +13,7 @@ import tempfile
 import time
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
+from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[1]
 if not sys.path or sys.path[0] != str(ROOT):
@@ -198,6 +199,19 @@ class PendingSave:
     """The native confirmation prompt may continue processing Tk worker events."""
     exit_requested: bool = False
     saved: bool = False
+    confirming_exit: bool = False
+    resume: Callable[[], None] | None = None
+
+
+@dataclass(frozen=True, eq=False)
+class _Role:
+    """Keep a reference to a one-frame card, never copy a performance into undo."""
+    card: object
+    name: str
+
+    def __eq__(self, other):
+        # A Take contains NumPy arrays, whose equality is not scalar.
+        return isinstance(other, _Role) and self.card is other.card and self.name == other.name
 
 
 class Studio:
@@ -234,11 +248,13 @@ class Studio:
         self.buttons, self.checks = {}, {}
         self.live_inputs = []
         self.undo_baseline = None
+        self._pending_edit = self._saved_edits = None
         self.future = []
         self.quality_source = self.uncertain = self.noise = self.fills = None
         self.can_refine = self.can_fast_video = False
         self.offline_reference = None
         self.doc_path = self.last_export = None
+        self.snapshot_name = ""
         self.frame = 0
         self.first = self.last = self.offset = 0
         self.total, self.fps = 1, 30.0
@@ -253,6 +269,7 @@ class Studio:
         self.cam_a = self.cam_b = self.face_a = self.face_b = None
         self.live2d = wf.live2d_mapping({})
         self.quality_render = wf.quality.options()
+        self.quality_panel = None
         self.edit_cache = self.curve_cache = self.track_key = None
         self.has_unsaved = False
         self.last_output = None
@@ -282,6 +299,7 @@ class Studio:
         self.build()
         self._collect_inputs(self.root)
         self.reset_history()
+        self._checkpoint()
         self.events_id = root.after(25, self.poll)
         root.bind("<Destroy>", self._cancel_timers, add="+")
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -316,7 +334,7 @@ class Studio:
         tk.Frame(bar, width=1, bg=ui.BRAND).pack(side="left", padx=(0, 10), pady=5, fill="y")
         for title, cmd, icon, hint in (("导入素材", self.import_media, "import", "导入照片或视频   Ctrl+O"),
                                        ("打开工程", self.open_project, "folder", "选择工程目录中的 scene.json"),
-                                       ("保存工程", self.save_project, "save", "保存为新工程快照   Ctrl+S")):
+                                       ("保存工程", self.save_project, "save", "保存新快照   Ctrl+S   ·   命名保存   Ctrl+Shift+S")):
             action = self.buttons[title] = button(bar, title, cmd, "subtle", icon=icon, hint=hint)
             action.pack(side="left", padx=1)
             if icon == "import":
@@ -337,6 +355,9 @@ class Studio:
                 self.import_menu.add_separator()
                 self.import_menu.add_command(label="恢复上次修正前的快照…", command=self.restore_repair,
                                              state="disabled")
+        self.buttons["快照"] = button(bar, "快照", self.browse_projects, "subtle", padx=6,
+                                       hint="查找、打开和命名保存工程快照   Ctrl+P")
+        self.buttons["快照"].pack(side="left", padx=1)
         button(bar, "导出作品", self.show_export, "primary", icon="export", padx=13,
                hint="打开输出面板   Ctrl+E").pack(side="right")
         button(bar, "模型与设置", self.settings, "subtle", icon="settings").pack(side="right", padx=(2, 10))
@@ -386,7 +407,9 @@ class Studio:
 
         root.bind("<ButtonPress-1>", self.commit_field, add="+")
         for seq, fn in (("<Control-o>", self.import_media), ("<Control-s>", self.save_project),
+                        ("<Control-p>", self.browse_projects), ("<Control-Shift-S>", self.name_project),
                         ("<Control-t>", self.convert_dialog), ("<Control-r>", self.repair_shot),
+                        ("<Control-g>", self.focus_clock),
                         ("<Control-b>", self.edit_shots), ("<Control-Shift-O>", self.import_float_video),
                         ("<Control-e>", self.show_export), ("<Control-z>", self.undo),
                         ("<Control-y>", self.redo), ("<Control-Shift-Z>", self.redo),
@@ -423,16 +446,17 @@ class Studio:
             return "break"
         if self.busy or self.closing:
             return
-        if isinstance(event.widget, (tk.Entry, tk.Text, ttk.Combobox)):
+        if isinstance(event.widget, (tk.Entry, tk.Text, ttk.Entry)) and not (
+                isinstance(event.widget, ttk.Combobox) and event.widget.instate(["readonly"])):
             # Leave ordinary typing, caret navigation and local text shortcuts
             # to the active field. Document actions still commit a pending edit.
             if event.keysym not in ("F1", "F11") and not (
-                    event.state & 4 and event.keysym.lower() in ("s", "o", "e", "t")):
+                    event.state & 4 and event.keysym.lower() in ("s", "o", "e", "t", "g", "p")):
                 return
             self.commit_field()
             self.canvas.focus_set()
         if event.keysym in ("space", "Left", "Right", "Home", "End") and isinstance(
-                event.widget, (tk.Scale, tk.Button, ttk.Checkbutton, tk.Listbox)):
+                event.widget, (tk.Scale, tk.Button, ttk.Checkbutton, tk.Listbox, ttk.Combobox)):
             return
         action()
         return "break"
@@ -484,8 +508,7 @@ class Studio:
         self.intrinsics.pack(fill="x", ipady=4, pady=4)
         self.intrinsics.bind("<FocusOut>", lambda _e: self.changed())
         self.intrinsics.bind("<Return>", lambda _e: self.canvas.focus_set())
-        self.intrinsics.bind("<KeyRelease>", lambda _e: self.touch() if self.media and
-                             self.vars["camera"].get() != self.undo_baseline["camera"] else None)
+        self.intrinsics.bind("<KeyRelease>", lambda _e: self._sync_dirty(self._edit_state()) if self.media else None)
         self.row(body, ("清除选框", self.clear_box), ("跟踪预览", lambda: self.analyze(True)))
         actions = tk.Frame(body, bg=body["background"])
         actions.pack(fill="x", pady=(3, 0))
@@ -581,13 +604,23 @@ class Studio:
             if text == "播放":
                 self.play = control
             self.transport.append(control)
-        label(controls, textvariable=self.clock, mono=True, size=10, fg=ACCENT).pack(side="left", padx=6)
+        self.time_box = entry(controls, self.clock, width=10)
+        self.time_box.configure(font=(MONO, 10), fg=ACCENT, justify="center",
+                                background=STAGE, highlightbackground=ui.HOVER)
+        self.time_box.pack(side="left", padx=5, ipady=2)
+        ui.tooltip(self.time_box, "按时间定位   Ctrl+G   ·   输入 1:23.500 或 83.5 秒，按回车跳转")
         self.loop_btn = ttk.Checkbutton(controls, text="循环", variable=self.loop)
         self.loop_btn.pack(side="left")
         label(controls, textvariable=self.counter, mono=True, size=10, fg=SUB).pack(side="right", padx=(6, 0))
         jump = self.jump = entry(controls, self.frame_input, width=6)
         jump.pack(side="right", ipady=2)
-        jump.bind("<Return>", self.goto)
+        ui.tooltip(jump, "输入帧号或 +10、-10，按回车定位。也可输入 1:23.500")
+        for field in (jump, self.time_box):
+            field.bind("<Return>", self.goto)
+            field.bind("<KP_Enter>", self.goto)
+            field.bind("<FocusIn>", lambda _e: self.pause())
+            field.bind("<FocusOut>", self.restore_position)
+            field.bind("<Escape>", self.cancel_position)
         self.timeline = ui.Timeline(timeline, self.seek, self.trim_range)
         self.timeline.pack(fill="x")
         trim = tk.Frame(timeline, bg=PANEL)
@@ -615,7 +648,9 @@ class Studio:
         self.export_action = tk.Frame(frame, bg=PANEL, padx=12, pady=8)
         self.summary_line = label(self.export_action, textvariable=self.summary, size=8, fg=SUB, anchor="center")
         self.summary_line.pack(fill="x", pady=(0, 6))
-        self.fit_action = button(self.export_action, "使用已分析范围", self.fit_analysis, "accent", pady=3)
+        self.summary_line.bind("<Configure>", lambda event: self.summary_line.configure(
+            wraplength=max(1, event.width - 4)))
+        self.fit_action = button(self.export_action, "使用已分析范围", self.fix_export, "accent", pady=3)
         self.buttons["导出"] = button(self.export_action, "开始导出", self.export, "primary", icon="export")
         self.buttons["导出"].pack(fill="x")
         self.pages = {key: ui.ScrollArea(frame) for key in ("表演", "镜头", "输出")}
@@ -726,6 +761,60 @@ class Studio:
               size=8, wraplength=ui.pixels(e, 230), justify="left").pack(fill="x")
         self.explain_export()
 
+    def export_problem(self, name):
+        """Return an early warning and, when possible, an explicit recovery action."""
+        single = name in wf.SINGLE_FRAME
+        a, b = (self.frame, self.frame) if single else (self.first, self.last)
+        stop = self.offset + len(self.take)
+        if not self.offset <= a <= b < stop:
+            what = "当前帧" if single else "选段"
+            return f"{what}超出分析范围  {self.offset+1}–{stop}", "使用已分析范围", None
+        if name.startswith("动画 GLB") and b - a + 1 > 4096:
+            return "请缩短选段，每段最多 4096 帧", "", None
+        images = "PNG" in name or name.endswith("MP4")
+        view = self.vars["view"].get()
+        if images and view == "原图":
+            return "请先选择三维输出图层", "", None
+        if self.media is None and (name == "对照视频 MP4" or images and view == "叠加"):
+            return "请先重新关联原始素材", "", None
+        if images or name in ("角色多视角", "三机位九宫格"):
+            w, h = self.output_dimensions(self.vars["size"].get())
+            if w*h > wf.MAX_RENDER_PIXELS:
+                return "请降低输出分辨率", "", None
+            if self.vars["supersample"].get() and 4*w*h > wf.MAX_RENDER_PIXELS:
+                return "请关闭超采样或降低分辨率", "", None
+        if single or name == wf.ALEMBIC or name.startswith(("动画 GLB", "Live2D")):
+            original = self.vars["original"].get()
+            take = self.original_take if original and self.original_take is not None else self.take
+            gap = 0 if original else self.vars["gap"].get()
+            bad = wf.quality.unresolved_frame(take, a-self.offset, b-self.offset, gap)
+            if bad is not None:
+                number = bad + self.offset + 1
+                if not single:
+                    return f"第 {number} 帧缺失，请补齐或调整范围", f"定位第 {number} 帧", number-1
+                # Prefer forward on equal distance. Never silently move the frame or the trim.
+                left, right = take.valid[:bad], take.valid[bad+1:]
+                candidates = []
+                if right.any():
+                    candidates.append(bad + 1 + int(np.argmax(right)))
+                if left.any():
+                    candidates.append(bad - 1 - int(np.argmax(left[::-1])))
+                if candidates:
+                    nearest = min(candidates, key=lambda i: abs(i-bad)) + self.offset
+                    return f"第 {number} 帧无有效人脸", f"转到有效帧 · 第 {nearest+1} 帧", nearest
+                return "没有有效人脸，请重新分析", "", None
+        return "", "", None
+
+    def fix_export(self):
+        if self.take is None or self.busy:
+            return
+        warning, action, target = self.export_problem(self.export_format.get())
+        if target is not None:
+            self.seek(target)
+            self.status(warning if self.export_format.get() not in wf.SINGLE_FRAME else action)
+        elif action:
+            self.fit_analysis()
+
     def explain_export(self):
         name = self.export_format.get()
         note = "导出入点到出点的完整选段。"
@@ -764,23 +853,11 @@ class Studio:
         if self.vars["original"].get():
             note += " 当前正在查看原始解，将跳过编辑和目标角色。"
         self.export_note.config(text=note)
-        outside = False
-        warning = ""
+        warning = action = ""
         if self.take is not None:
-            single = name.endswith("PNG") or name.startswith("静态网格") or name in ("三机位九宫格", "角色多视角")
+            single = name in wf.SINGLE_FRAME
             span = self.last - self.first + 1
-            stop = self.offset + len(self.take)
-            outside = (not self.offset <= self.frame < stop if single
-                       else not self.offset <= self.first <= self.last < stop)
-            if outside:
-                what = "当前帧" if single else "选段"
-                warning = f"{what}超出分析范围  {self.offset+1}–{stop}"
-            elif name.startswith("动画 GLB") and span > 4096:
-                warning = "请缩短选段，每段最多 4096 帧"
-            elif needs_layer:
-                warning = "请先选择三维输出图层"
-            elif needs_source:
-                warning = "请先重新关联原始素材"
+            warning, action, _ = self.export_problem(name)
             duration = self.seconds_at(self.last+1) - self.seconds_at(self.first)
             line1 = f"第 {self.frame+1} 帧" if single else f"{span} 帧  ·  {duration:.2f} 秒"
             if images or name in ("三机位九宫格", "角色多视角"):
@@ -795,8 +872,10 @@ class Studio:
             self.summary.set("先计算三维表演或载入参数")
         self.summary_line.config(fg=WARN if warning else SUB)
         ui.enabled(self.buttons["导出"], self.take is not None and not warning and not self.busy)
-        if outside:
-            self.fit_action.pack(before=self.buttons["导出"], fill="x", pady=(0, 4))
+        if action:
+            self.fit_action.configure(text=action)
+            if not self.fit_action.winfo_manager():
+                self.fit_action.pack(before=self.buttons["导出"], fill="x", pady=(0, 4))
         else:
             self.fit_action.pack_forget()
 
@@ -926,7 +1005,13 @@ class Studio:
             ui.enabled(repair, False)
         ui.enabled(self.mode_picker, has_media and not self.media.video)
         ui.enabled(self.intrinsics, has_media)
-        ui.enabled(self.view_picker, loaded)
+        layers = tuple(k for k in wf.VIEWS if has_take and (has_media or k != "叠加"))
+        choices = (("原图",) if has_media else ()) + (
+            layers if has_take else ("关键点",) if self.track is not None else ())
+        for box, options in ((self.view_picker, choices), (self.output_view, layers)):
+            if tuple(box["values"]) != options:
+                box.configure(values=options)
+        ui.enabled(self.view_picker, len(choices) > 1)
         ui.enabled(self.output_view, images and has_take)
         ui.enabled(self.output_size, render)
         ui.enabled(self.undo_btn, bool(self.history))
@@ -961,12 +1046,13 @@ class Studio:
                     active = active and self.vars["eyes"].get() and not self.vars["eye_link"].get()
                 self.parameters[key].set_active(active)
         self.sync_readouts()
-        for control in (*self.transport, self.jump, self.loop_btn):
+        for control in (*self.transport, self.jump, self.time_box, self.loop_btn):
             ui.enabled(control, self.total - (0 if self.media else self.offset) > 1)
         ui.enabled(self.issue_btn, bool(len(getattr(self, "issues", ()))))
         self.explain_export()
         self.document.set(("●   " if self.has_unsaved else "") + (
-            display_name(self.doc_path.parent, 25) if self.doc_path else self.source_title.get() if loaded else ""))
+            display_name(self.snapshot_name or self.doc_path.parent, 25) if self.doc_path else
+            self.source_title.get() if loaded else ""))
         device = self.cfg["device"]
         label_ = {"auto": "自动 · CPU", "cuda": "CUDA · 精确预测", "gpu": "CPU 定位 / WebGPU"}.get(wf.DEVICES[device], device)
         if self.quality == "review" and not self.vars["fixed"].get():
@@ -1157,21 +1243,30 @@ class Studio:
         self.commit_field()
         pending = self.pending_save
         if pending is not None:
-            if messagebox.askyesno("关闭工作室", "正在保存工程。保存成功后退出吗？\n写入失败时会保留当前工作区。",
-                                   parent=self.root):
-                if self.pending_save is pending:
-                    pending.exit_requested = True
-                elif pending.saved:
+            if pending.confirming_exit:
+                return
+            pending.confirming_exit = True
+            try:
+                pending.exit_requested = messagebox.askyesno(
+                    "关闭工作室", "正在保存工程。保存成功后退出吗？\n写入失败时会保留当前工作区。", parent=self.root)
+            finally:
+                pending.confirming_exit = False
+            if pending.saved:
+                if pending.exit_requested:
                     self.close()
-            else:
-                pending.exit_requested = False
+                elif pending.resume:
+                    pending.resume()
             return
         if self.busy and not messagebox.askyesno("关闭工作室", "取消当前任务并退出？" if self.cancellable
                                                   else "等待当前操作完成后退出？", parent=self.root):
             return
-        if self.has_unsaved and not messagebox.askyesno("关闭工作室", "工程有未保存的编辑，仍要退出吗？",
-                                                       parent=self.root):
-            return
+        if self.has_unsaved:
+            if self.busy:
+                if not messagebox.askyesno("关闭工作室", "当前任务尚未结束。放弃未保存的编辑并退出吗？",
+                                          parent=self.root, default=messagebox.NO):
+                    return
+            elif not self.confirm_edits("关闭工作室"):
+                return
         if self.body_open() and self.body_editor.close() is False:
             return
         self.closing = True
@@ -1186,6 +1281,8 @@ class Studio:
         if event.widget is self.root:
             if self.updater is not None:
                 self.updater.cancel.set()
+                self.updater = None
+            self.retry_action = self.pending_save = None
             for timer in (self.preview_job, self.play_job, self.events_id):
                 if timer is not None:
                     self.root.after_cancel(timer)
@@ -1197,12 +1294,19 @@ class Studio:
     def body_open(self):
         return self.body_editor is not None and self.body_editor.win.winfo_exists()
 
-    def ready_to_replace(self):
-        if self.busy:
-            self.status("请先等待后台任务完成")
+    def confirm_edits(self, title, resume=None):
+        """Continue now only when no save is needed. Resume a switch on successful save."""
+        if not self.has_unsaved:
+            return True
+        self.pause()
+        choice = messagebox.askyesnocancel(
+            title, "是否先保存当前工程的修改？",
+            detail="选择「是」新建快照后继续，「否」放弃修改，「取消」留在当前工作区。",
+            default=messagebox.CANCEL, parent=self.root)
+        if choice:
+            self.save_project(resume=resume, exit_after=resume is None)
             return False
-        return not self.has_unsaved or messagebox.askyesno(
-            "切换素材", "当前工程有未保存的编辑，继续会替换工作区。是否继续？", parent=self.root)
+        return choice is False
 
     def more_inputs(self):
         if self.busy:
@@ -1286,7 +1390,7 @@ class Studio:
                 state["shot_cuts"] = tuple(i + delta for i in state["shot_cuts"])
 
     def import_media(self, relink=False, files=None, *, float_rgb=False):
-        if self.busy or (not relink and not self.ready_to_replace()):
+        if self.busy or self.closing:
             return
         probe = self.take if self.take is not None else self.track
         if relink and probe is None:
@@ -1302,6 +1406,9 @@ class Studio:
                                                            ("照片", PICTURES), ("视频", MOVIES)])
         if not files:
             return
+        if not relink and not self.confirm_edits(
+                "切换素材", lambda: self.import_media(files=files, float_rgb=float_rgb)):
+            return
         specification = None
         if relink:
             specification = (self.offline_reference[1] if self.offline_reference else
@@ -1310,7 +1417,8 @@ class Studio:
                 specification = probe.meta if self.take is not None else probe.source
         def read(progress):
             options = wf.input_options(specification) if relink else ({"float_rgb": True} if float_rgb else {})
-            return wf.Media(files, progress=progress, **options)
+            paths = wf.relink_paths(files, self.offline_reference) if relink else files
+            return wf.Media(paths, progress=progress, **options)
         def done(media):
             if relink:
                 try:
@@ -1350,7 +1458,7 @@ class Studio:
                 self.total, self.fps = len(media), media.fps
                 self.track_key = None
                 self.timeline.fit()
-                self.has_unsaved = True
+                self.touch()
                 self.describe()
                 self.request_preview()
             else:
@@ -1365,12 +1473,12 @@ class Studio:
                     self.status("可在原图拖动选脸，或直接点击「计算三维表演」")
         self.submit("读取素材", read, done)
 
-    def import_take(self):
-        if not self.ready_to_replace():
+    def import_take(self, path=None):
+        if self.busy or self.closing:
             return
-        path = filedialog.askopenfilename(parent=self.root, title="载入表演参数",
-                                         filetypes=[("GNM 参数", "*.npz")])
-        if path:
+        path = path or filedialog.askopenfilename(parent=self.root, title="载入表演参数",
+                                                 filetypes=[("GNM 参数", "*.npz")])
+        if path and self.confirm_edits("载入表演参数", lambda: self.import_take(path)):
             self.submit("载入表演", lambda _p: self.api.load_take(path),
                         lambda take: self.replace(None, take, offset=wf.source_offset(take)))
 
@@ -1458,7 +1566,7 @@ class Studio:
         self.submit("重算参考照片", run, done, lambda: self.review_photos(previous))
 
     def template(self):
-        if self.ready_to_replace():
+        if not self.busy and not self.closing and self.confirm_edits("创建模板头", self.template):
             self.submit("创建模板头", lambda _p: self.get_engine().template(),
                         lambda take: self.replace(None, take), self.template)
 
@@ -1507,6 +1615,8 @@ class Studio:
         if self.body_open():
             self.body_editor.win.deiconify()
             self.body_editor.win.lift()
+            if self.body_editor.win.grab_current() is None:
+                self.body_editor.stage.focus_set()
             return
         if self.busy or self.previewing:
             self.status("请等待当前任务或预览结束")
@@ -1532,6 +1642,7 @@ class Studio:
             media.low_memory(self.cfg["low_memory"])
         self.offline_reference = None
         self.original_take = self.track_key = self.doc_path = None
+        self.snapshot_name = ""
         self.track = track
         self.edit_cache = self.curve_cache = None
         self.comparing = self.split_drag = False
@@ -1552,10 +1663,11 @@ class Studio:
         self.fill_controls({**CONTROLS, "mode": "单人视频" if media and media.video or
                             take is not None and take.mode == "video" else "独立批图",
                             "use_card": not (take is not None and take.meta.get("template")),
-                            "view": "白模" if take else "原图"})
+                            "view": "白模" if take else "关键点" if track is not None and not media else "原图"})
         self.has_unsaved = False
         self.reset_history()
         self.describe()
+        self._checkpoint()
         self.draw()
         self.request_preview()
         if not applied:
@@ -1909,7 +2021,7 @@ class Studio:
             self.original_take = None
             self.vars["neutral"].set(-1)
             self.vars["original"].set(False)
-            self.has_unsaved = True
+            self.touch()
             self.frame = start
             self.edit_cache = self.curve_cache = None
             self.describe()
@@ -2124,7 +2236,7 @@ class Studio:
             self.take = result
             self.edit_cache = self.curve_cache = None
             self.vars["original"].set(False)
-            self.has_unsaved = True
+            self.touch()
             self.describe()
             detail = self.take.meta.get("refinement", {})
             if detail:
@@ -2141,7 +2253,7 @@ class Studio:
             return
         self.take, self.original_take = self.original_take, None
         self.edit_cache = self.curve_cache = None
-        self.has_unsaved = True
+        self.touch()
         self.describe()
         self.request_preview()
 
@@ -2161,7 +2273,6 @@ class Studio:
             self.vars["use_card"].set(True)
             self.vars["original"].set(False)
             self.edit_cache = self.curve_cache = None
-            self.touch()
             self.describe()
             self.changed()
         self.submit("载入目标角色", lambda _p: self.api.load_take(path), done)
@@ -2190,9 +2301,8 @@ class Studio:
             self.vars["use_card"].set(True)
             self.vars["original"].set(False)
             self.edit_cache = self.curve_cache = None
-            self.has_unsaved = True
             self.describe()
-            self.request_preview()
+            self.changed()
             self.status(f"角色已保存。导入新的表演后将复用目标角色   ·   {path}")
         self.submit("保存角色", run, done, cancellable=False)
 
@@ -2200,7 +2310,6 @@ class Studio:
         if not self.busy:
             self.card, self.card_name = None, ""
             self.edit_cache = self.curve_cache = None
-            self.touch()
             self.describe()
             self.changed()
 
@@ -2242,10 +2351,22 @@ class Studio:
         return dict(self.controls(), first=self.first, last=self.last, box=self.box, box_frame=self.box_frame,
                     shot_cuts=self.shot_cuts)
 
+    def _edit_state(self):
+        state = self.snapshot()
+        # The viewport and playhead are navigation, not part of a parameter edit.
+        state.pop("view")
+        state["_role"] = _Role(self.card, self.card_name)
+        return state
+
+    def _checkpoint(self):
+        self._saved_edits = self._edit_state()
+        self.has_unsaved = False
+
     def reset_history(self):
         self.history.clear()
         self.future.clear()
-        self.undo_baseline = self.snapshot()
+        self._pending_edit = None
+        self.undo_baseline = self._edit_state()
 
     def _record(self, state):
         if state and (not self.history or self.history[-1] != state):
@@ -2254,10 +2375,18 @@ class Studio:
         self.future.clear()
 
     def remember(self):
-        self._record(self.snapshot())
+        # A press, a clamp at the end of a slider, or a reset can be a no-op.
+        # Preserve redo until this gesture makes its first real change.
+        self._pending_edit = self._edit_state()
 
     def _restore(self, state):
-        self.fill_controls(state)
+        self._pending_edit = None
+        role = state["_role"]
+        if role.card is not self.card:
+            self.edit_cache = self.curve_cache = None
+        self.card, self.card_name = role.card, role.name
+        self.card_label.set(self.card_name or "未指定目标角色")
+        self.fill_controls(dict(state, view=self.vars["view"].get()))
         self.first, self.last, self.box = state["first"], state["last"], state["box"]
         self.box_frame = state.get("box_frame")
         self.shot_cuts = state.get("shot_cuts")
@@ -2267,10 +2396,10 @@ class Studio:
     def undo(self):
         if self.busy:
             return
-        while self.history and self.history[-1] == self.snapshot():
+        while self.history and self.history[-1] == self._edit_state():
             self.history.pop()
         if self.history:
-            self.future.append(self.snapshot())
+            self.future.append(self._edit_state())
             self._restore(self.history.pop())
         else:
             self.status("没有可撤销的参数调整")
@@ -2280,7 +2409,7 @@ class Studio:
         if self.busy or not self.future:
             self.status("没有可重做的参数调整")
             return
-        self.history.append(self.snapshot())
+        self.history.append(self._edit_state())
         self._restore(self.future.pop())
 
     def reset(self):
@@ -2293,21 +2422,29 @@ class Studio:
         self.changed(record=False)
 
     def touch(self):
-        self.has_unsaved = True
-        if not self.document.get().startswith("●"):
-            self.document.set("●   " + self.document.get())
+        """Source, tracking or solver data changed outside parameter undo."""
+        self._saved_edits = None
+        self._sync_dirty(None)
+
+    def _sync_dirty(self, state):
+        loaded = self.take is not None or self.media is not None or self.track is not None
+        self.has_unsaved = loaded and (self._saved_edits is None or self._saved_edits != state)
+        title = self.document.get().removeprefix("●   ")
+        self.document.set(("●   " if self.has_unsaved else "") + title)
 
     def changed(self, immediate=True, *, record=True):
         if self.busy or self.closing:
             return
-        state = self.snapshot()
+        state = self._edit_state()
         previous = self.undo_baseline
         if self.undo_baseline != state:
             if record:
                 self._record(self.undo_baseline)
+            elif self._pending_edit is not None and self._pending_edit != state:
+                self._record(self._pending_edit)
+            self._pending_edit = None
             self.undo_baseline = state
-            if self.take is not None or self.media or self.track is not None:
-                self.touch()
+            self._sync_dirty(state)
         self.hints()
         self.refresh()
         if previous and previous.get("fast_video") != state["fast_video"]:
@@ -2399,8 +2536,6 @@ class Studio:
     def layer_changed(self):
         if self.vars["view"].get() == "原图":
             self.comparing = False
-        if self.undo_baseline is not None:
-            self.undo_baseline["view"] = self.vars["view"].get()
         self.refresh()
         self.request_preview()
 
@@ -2460,9 +2595,14 @@ class Studio:
                 if original is None:
                     raise ValueError("此工程只有参数，载入源素材后可预览原图")
                 return original, None, None
-            if view == "关键点" and self.track is not None and self.take is None and 0 <= index < len(self.track.valid):
+            if view == "关键点" and self.track is not None and self.take is None:
+                if not 0 <= index < len(self.track.valid):
+                    raise ValueError("该帧在跟踪选段以外，请查看原图或重新跟踪")
                 if original is None:
-                    raise ValueError("跟踪已保留，请重新关联素材以预览或计算三维表演")
+                    # The track coordinates are scaled to the preview raster by api.preview.
+                    w, h = self.track.width, self.track.height
+                    scale = min(1., 1920 / max(1, w, h))
+                    original = np.full((max(1, round(h*scale)), max(1, round(w*scale)), 3), 24, np.uint8)
                 return self.api.preview(original, self.track, index), None, None
             if self.take is None:
                 raise ValueError("请先计算三维表演")
@@ -2499,7 +2639,8 @@ class Studio:
                 self.paint_quality(edited)
                 self.update_noise_label()
             w, h = self.current_image.size
-            self.layer_info.set(f"{w} × {h}")
+            offline_track = self.media is None and self.take is None and self.track is not None
+            self.layer_info.set("离线跟踪" if offline_track else f"{w} × {h}")
             ui.enabled(self.release_btn, not self.busy and self.engine is not None)
             self.draw()
             if self.playing:
@@ -2720,12 +2861,46 @@ class Studio:
         self.sync_timeline()
         self.request_preview(2)
 
-    def goto(self, _e):
+    def focus_clock(self):
+        if not self.busy and str(self.time_box["state"]) != "disabled":
+            self.pause()
+            self.time_box.focus_set()
+            self.time_box.selection_range(0, "end")
+            self.time_box.icursor("end")
+
+    def restore_position(self, _event=None):
+        self.frame_input.set(str(self.frame + 1))
+        self.clock.set(ui.clock(self.seconds_at(self.frame), 1.))
+
+    def cancel_position(self, _event=None):
+        self.restore_position()
+        self.canvas.focus_set()
+        return "break"
+
+    def goto(self, event):
+        if self.busy:
+            return "break"
+        timed = getattr(event, "widget", None) is self.time_box
+        value = (self.clock if timed else self.frame_input).get().strip()
+        floor = 0 if self.media else self.offset
         try:
-            self.seek(int(self.frame_input.get()) - 1)
+            if timed or ":" in value or "：" in value:
+                frame = wf.clock_frame(value, floor, self.total - 1, self.seconds_at)
+            else:
+                digits = value[1:] if value.startswith(("+", "-")) else value
+                if not digits.isdecimal() or len(digits) > 12:
+                    raise ValueError("请输入帧号或相对帧数，例如 25、+10、-5")
+                frame = self.frame + int(value) if value != digits else int(value) - 1
+                if not floor <= frame < self.total:
+                    raise ValueError(f"帧号超出范围，可定位到第 {floor + 1} 至 {self.total} 帧")
+            self.seek(frame)
+        except ValueError as error:
+            self.restore_position()
+            self.status(str(error), True)
+        else:
             self.canvas.focus_set()
-        except ValueError:
-            self.frame_input.set(str(self.frame + 1))
+            self.status(f"已定位到第 {self.frame + 1} 帧   ·   {self.clock.get()}")
+        return "break"
 
     def trim(self, action):
         if self.busy:
@@ -2810,43 +2985,109 @@ class Studio:
     # Save, restore and export -----------------------------------------------------------
     def project_state(self):
         return dict(self.snapshot(), offset=self.offset, frame=self.frame, card_name=self.card_name,
-                    locator=self.quality)
+                    locator=self.quality, snapshot_name=self.snapshot_name)
 
     def write_project(self, snapshot, name=None):
         self.api.parse_camera(snapshot["camera"])
-        return wf.save_project(self.cfg["project"], name or self.current_name(), self.media, self.take,
+        return wf.save_project(self.cfg["project"], name or snapshot.get("snapshot_name") or self.current_name(),
+                               self.media, self.take,
                                self.card, snapshot, self.api, self.original_take, track=self.track,
                                offline=self.offline_reference)
 
-    def save_project(self):
+    def browse_projects(self):
+        if not self.busy and not self.closing:
+            from desktop.projects import Browser
+            return Browser(self, folder)
+
+    def name_project(self):
+        if self.busy or self.closing:
+            return
+        if self.media is None and self.take is None and self.track is None:
+            self.status("请先导入素材或载入参数", True)
+            return
+        from desktop.projects import name_dialog
+        return name_dialog(self)
+
+    def _after_save(self, pending):
+        if pending.confirming_exit:
+            return
+        if pending.exit_requested:
+            self.root.after_idle(self.close)
+        elif pending.resume:
+            pending.resume()
+
+    def save_project(self, *, name=None, resume=None, exit_after=False):
         if self.busy or self.closing:
             return
         if not self.media and self.take is None and self.track is None:
             self.status("请先导入素材或载入参数", True)
             return
         snapshot = self.project_state()
-        pending = self.pending_save = PendingSave()
+        if name is not None:
+            snapshot["snapshot_name"] = wf.snapshot_title(name)
+        pending = self.pending_save = PendingSave(exit_requested=exit_after, resume=resume)
         def run(_):
             return self.write_project(snapshot)
         def done(path):
-            self.has_unsaved = False
+            self.snapshot_name = snapshot["snapshot_name"]
+            self._checkpoint()
             self.doc_path = path
             if self.last_output is None:
                 self.last_output = path.parent
             self.status(f"已保存工程   ·   {path}")
             pending.saved = True
-            if pending.exit_requested:
-                self.root.after_idle(self.close)
-        self.submit("保存工程", run, done, self.save_project, cancellable=False)
+            self._after_save(pending)
+        self.submit("保存工程", run, done, lambda: self.save_project(name=name), cancellable=False)
 
     def open_project(self, path=None):
-        if not self.ready_to_replace():
+        if self.busy or self.closing:
             return
         path = path or filedialog.askopenfilename(parent=self.root, title="打开工程清单", initialdir=self.cfg["project"],
                                          filetypes=[("GNM Studio 工程", "scene.json"), ("JSON", "*.json")])
-        if not path:
+        if not path or not self.confirm_edits("打开工程", lambda: self.open_project(path)):
             return
+        def read(progress):
+            result = wf.open_project(path, self.api, progress=progress, allow_offline=True)
+            media, take, _, _, state, missing = result
+            if (missing and media is None and take is None and state.get("_track") is None
+                    and state.get("_offline")):
+                return result
+            return validate_project(result, self.api)
         def done(result):
+            media, take, card, original, state, missing = result
+            if media is None and take is None and state.get("_track") is None:
+                # No analysis exists yet. Keep the old workspace alive until both
+                # the replacement media and the pending edit state have passed validation.
+                reference = state.pop("_offline")
+                paths, recorded = reference
+                reason = "素材已改变" if state.pop("_source_error", None) else "素材已移动"
+                prompt = (f"请选择原素材 {paths[0].name}" if len(paths) == 1 else
+                          f"选择全部 {len(paths)} 张原图，整体移走时可只选其中一张")
+                files = filedialog.askopenfilenames(
+                    parent=self.root, title=f"{reason} · {prompt}",
+                    filetypes=[("照片与视频", PICTURES + " " + MOVIES), ("照片", PICTURES), ("视频", MOVIES)])
+                if not files:
+                    self.status("未关联素材，已保留当前工作区")
+                    return
+                def restore(progress):
+                    selected = wf.relink_paths(files, reference)
+                    if len(selected) != len(paths):
+                        raise ValueError(f"该工程需要 {len(paths)} 个素材文件，请按原顺序重新关联")
+                    fresh = wf.Media(selected, progress=progress, **wf.input_options(recorded))
+                    try:
+                        fresh.verify_specification(recorded)
+                    except BaseException:
+                        fresh.close()
+                        raise
+                    return validate_project((fresh, None, card, original, state, False), self.api)
+                def linked(validated):
+                    install(validated)
+                    self.touch()
+                    self.status("已关联并恢复工程。按 Ctrl+S 保存新快照，原工程保持不变。")
+                self.submit("重新关联工程素材", restore, linked, retry=lambda: self.open_project(path))
+                return
+            install(result)
+        def install(result):
             media, take, card, original, state, missing = result
             issue = state.pop("_source_error", None)
             if issue and not messagebox.askyesno(
@@ -2858,6 +3099,8 @@ class Studio:
             self.replace(media, take, track, offset=state["offset"], locator=state.get("locator"))
             self.offline_reference = state.pop("_offline", None)
             self.doc_path = Path(path)
+            if isinstance(state.get("snapshot_name"), str):
+                self.snapshot_name = wf.snapshot_title(state["snapshot_name"])
             self.card, self.original_take = card, original
             self.track_key = track.source.get("studio_track") if track is not None else None
             self.shot_cuts = state.get("shot_cuts")
@@ -2877,9 +3120,9 @@ class Studio:
                 self.status("未找到原素材，已保留分析参数。可点击「重新关联素材」恢复原图", True)
             self.reset_history()
             self.describe()
+            self._checkpoint()
             self.request_preview()
-        self.submit("恢复工程", lambda p: validate_project(
-            wf.open_project(path, self.api, progress=p, allow_offline=True), self.api), done)
+        self.submit("恢复工程", read, done)
 
     def choose_output(self):
         if self.busy:
@@ -2928,7 +3171,16 @@ class Studio:
             return
         self.pause()
         from desktop.quality_ui import QualityDialog
-        self.quality_panel = QualityDialog(self, self.dialog("Mitsuba · 离线精渲"))
+        if self.quality_panel is not None:
+            self.quality_panel.pop.lift()
+            self.quality_panel.pop.focus_set()
+            return
+        pop = self.dialog("Mitsuba · 离线精渲")
+        self.quality_panel = QualityDialog(self, pop)
+        def release(event):
+            if event.widget is pop:
+                self.quality_panel = None
+        pop.bind("<Destroy>", release, add="+")
 
     def export(self, *, alembic=False, quality_format=None):
         if self.busy:
@@ -2941,9 +3193,11 @@ class Studio:
             return
         state = self.controls()
         fmt = quality_format or (wf.ALEMBIC if alembic else self.export_format.get())
-        if not quality_format and state["view"] == "原图" and ("PNG" in fmt or fmt.endswith("MP4")):
-            self.status("请先选择要输出的图层", True)
-            return
+        if not quality_format:
+            warning, _, _ = self.export_problem(fmt)
+            if warning:
+                self.status(warning, True)
+                return
         first, last = self.first - self.offset, self.last - self.offset
         if fmt.startswith("动画 GLB") and last - first + 1 > 300:
             if not messagebox.askyesno("动画 GLB", "选段超过 300 帧，动画文件可能较大。建议先补齐无效帧并检查选段。继续导出？",
@@ -3052,6 +3306,8 @@ class Studio:
               wraplength=ui.pixels(pop, 475), justify="left").pack(fill="x")
         line(pop, 8)
         for key, action in (("Ctrl + O / S / E", "导入素材、保存工程、显示输出面板"),
+                            ("Ctrl+P / Ctrl+Shift+S", "浏览工程快照、命名保存"),
+                            ("Ctrl + G", "按时间定位。帧号框支持 +10、-10 跳转"),
                             ("Ctrl + T", "另存恒帧率视频，保留原件"),
                             ("Ctrl + B", "比较相邻画面，设置下次分析的镜头边界"),
                             ("Ctrl + R", "在原图框选目标，单独修正当前视频镜头"),
@@ -3314,6 +3570,10 @@ def main(*, on_ready=None):
         if on_ready is None:
             messagebox.showerror("GNM Studio 启动失败", str(exc), parent=root)
         raise
+    finally:
+        # The Python hook holds the Studio controller even after Tk has destroyed
+        # its commands. Release it on this thread before entering another session.
+        root.__dict__.pop("report_callback_exception", None)
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ import numpy as np
 
 from gnmstudio.animation import _shot_ids, _valid_frames
 from gnmstudio.render import _geometry
+from gnmstudio.takes import recorded_last_duration
 
 _DIR = Path(__file__).resolve().with_name("alembic")
 _NAME = "gnm_alembic.dll"
@@ -88,13 +89,11 @@ def _clock(take, first_frame):
     with np.errstate(invalid="ignore", over="ignore"):
         times = times.astype(np.float64, copy=False)
         times = times-times[0]
-    last = take.meta.get("source_last_duration_seconds", 1/fps)
-    if (not isinstance(last, Real) or isinstance(last, (bool, np.bool_)) or not 0 < last <= 1.e10 or
-            not np.isfinite(times).all() or np.max(np.abs(times)) > 1.e10 or
-            times[-1]+float(last) <= times[-1] or np.any(np.diff(times) <= 0) or
-            times[-1]+float(last) > 1.e10):
+    last = recorded_last_duration(take, strict=True) or 1/fps
+    if (not np.isfinite(times).all() or np.max(np.abs(times)) > 1.e10 or
+            times[-1]+last <= times[-1] or np.any(np.diff(times) <= 0) or
+            times[-1]+last > 1.e10):
         raise ValueError("Alembic 时间轴必须严格递增，且末帧时长有效")
-    last = float(last)
     cuts = np.flatnonzero(np.diff(shots))+1
     # Explicit sample times retain PTS, even for 29.97 and irregular sections.
     regular = np.arange(n, dtype=np.float64)*(1/fps)

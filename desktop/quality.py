@@ -55,22 +55,29 @@ def options(value=None):
 
 def valid_range(take, first, last, gap):
     """Match takes._fill without running a model or copying the full Take on Tk."""
-    if not 0 <= first <= last < len(take):
-        return False
-    if take.valid[first:last+1].all():
-        return True
+    return 0 <= first <= last < len(take) and unresolved_frame(take, first, last, gap) is None
+
+
+def unresolved_frame(take, first, last, gap):
+    """Index of the first unusable frame in an in-bounds inclusive interval."""
+    flags = take.valid[first:last+1]
+    if flags.all():
+        return None
     gap = int(gap)
     if gap <= 0 or take.mode != "video":
-        return False
+        return first + int(np.argmin(flags))
     # Include both anchors even if the selected interval is inside a hole.
     low = max(0, first-gap)
     ids = np.flatnonzero(take.valid[low:last+gap+1]) + low
-    if len(ids) < 2 or ids[0] > first or ids[-1] < last:
-        return False
+    if not len(ids) or ids[0] > first:
+        return first
     a, b = ids[:-1], ids[1:]
     needed = (a < last) & (b > first) & (b-a > 1)
     a, b = a[needed], b[needed]
-    return bool(np.all((b-a <= gap+1) & (take.shots[a] == take.shots[b]) & (take.times[b] > take.times[a])))
+    bad = (b-a > gap+1) | (take.shots[a] != take.shots[b]) | ~(take.times[b] > take.times[a])
+    if bad.any():
+        return max(first, int(a[np.argmax(bad)]) + 1)
+    return max(first, int(ids[-1]) + 1) if ids[-1] < last else None
 
 
 def runtime():

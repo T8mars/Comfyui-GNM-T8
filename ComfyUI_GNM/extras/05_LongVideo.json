@@ -116,7 +116,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "auto",
@@ -191,7 +191,7 @@
       "properties": {
         "Node name for S&R": "GNMAnalyzeVideo",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         8,
@@ -242,7 +242,7 @@
       "properties": {
         "Node name for S&R": "GNMSaveTake",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "video_source",
@@ -286,7 +286,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "auto",
@@ -353,7 +353,7 @@
       "properties": {
         "Node name for S&R": "GNMRenderVideo",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "clay",

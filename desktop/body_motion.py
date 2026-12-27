@@ -16,9 +16,13 @@ from PIL import Image, ImageTk
 
 from desktop import components as ui
 from desktop import body_capture, body_depth
+from desktop.body import return_focus
 from desktop.body_stage import MOVIE, Stage, stamp
 from gnmstudio import body_glb
 from gnmstudio.body_motion import Motion
+
+_SMOOTHING = {"关闭": 0, "轻微": 1, "标准": 2, "较强": 4, "强": 6}
+_TRANSFER_HELP = "取回一帧，在身体摆姿中调整。\n返回此处写回该帧的关节旋转。"
 
 
 def _capture(model, base, texture, source, first, last, radius, stable, progress, *,
@@ -64,6 +68,8 @@ class MotionEditor:
         self.session = self.motion = self.path = self.last_output = None
         self.frame = self.first = self.last = 0
         self.history, self.future = [], []
+        self._take_token = object()
+        self._revision = self._saved_revision = object()
         self.inspector = None
         self.review = np.empty(0, int)
         self.screen = self.drag = self.render_job = self.operation = self.timer = None
@@ -76,6 +82,7 @@ class MotionEditor:
         self.position = tk.StringVar(win, "—")
         self.badge = tk.StringVar(win, "当前角色")
         self.selection = tk.StringVar(win, "按 Shift 拖动时间线可设置导出范围")
+        self.transfer = tk.StringVar(win, _TRANSFER_HELP)
         self.view = tk.StringVar(win, "材质")
         self.modes = {"材质": "material", "白模": "clay", "法线": "normal", "线框": "wire"}
         self.speed = tk.StringVar(win, "1×")
@@ -85,7 +92,7 @@ class MotionEditor:
         self.start_at = tk.StringVar(win, "1")
         self.end_at = tk.StringVar(win, "")
         self.strength = tk.StringVar(win, "标准")
-        self.radii = {"关闭": 0, "轻微": 1, "标准": 2, "较强": 4, "强": 6}
+        self.radii = _SMOOTHING.copy()
         self.depth_mode = tk.StringVar(win, next(iter(body_depth.MODES)))
         self.focal = tk.StringVar(win, "")
         self.steady = tk.BooleanVar(win, True)
@@ -94,13 +101,14 @@ class MotionEditor:
         self.skeleton = tk.BooleanVar(win, False)
         self.material = tk.StringVar(win, "运动服图集")
         self._layout()
+        self.canvas.focus_set()
         win.protocol("WM_DELETE_WINDOW", self.close)
         win.bind("<Destroy>", lambda e: self.close(False, force=True) if e.widget == win else None)
         for key, cmd in (("<space>", self.toggle), ("<Left>", lambda: self.step(-1)),
                          ("<Right>", lambda: self.step(1)), ("<Home>", lambda: self.seek(self.first)),
                          ("<End>", lambda: self.seek(self.last)), ("<Control-s>", self.save),
                          ("<Control-o>", self.load), ("<Control-e>", self.export),
-                         ("<Control-z>", self.undo), ("<Control-y>", self.redo),
+                         ("<Control-z>", self.undo), ("<Control-y>", self.redo), ("<Control-Shift-Z>", self.redo),
                          ("<Escape>", self.cancel)):
             win.bind(key, lambda e, command=cmd: self.key(e, command))
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="gnm-body-motion")
@@ -213,7 +221,7 @@ class MotionEditor:
                                          hint="将当前动作帧送到身体摆姿窗口，原姿势仍可撤销")
         self.fetch_button.pack(side="left", fill="x", expand=True, padx=(0, 2))
         self.apply_button = self.action(row, "写回关节", self.apply, take=True,
-                                         hint="用摆姿窗口的 64 个关节旋转替换当前帧，保留全片体型与表情")
+                                         hint="写回摆姿窗口的 64 个关节旋转，保留全片体型与表情。切帧后可选择写回位置")
         self.apply_button.pack(side="left", fill="x", expand=True, padx=(2, 0))
         row = tk.Frame(panel, bg=ui.PANEL)
         row.pack(fill="x", pady=(4, 0))
@@ -221,7 +229,7 @@ class MotionEditor:
         self.undo_button.pack(side="left", fill="x", expand=True, padx=(0, 2))
         self.redo_button = self.action(row, "重做", self.redo, take=True, icon="redo", hint="重做帧修改 · Ctrl+Y")
         self.redo_button.pack(side="left", fill="x", expand=True, padx=(2, 0))
-        ui.label(panel, "取回一帧，在身体摆姿中调整。\n返回此处写回该帧的关节旋转。", fg=ui.MUTED,
+        ui.label(panel, textvariable=self.transfer, fg=ui.MUTED, wraplength=ui.pixels(panel, 242),
                  size=8, justify="left").pack(fill="x", pady=6)
         ui.line(panel, 5)
         ui.label(panel, "动画材质", bold=True, size=10, fg=ui.ACCENT).pack(fill="x", pady=(3, 4))
@@ -273,7 +281,10 @@ class MotionEditor:
         self.canvas.bind("<ButtonRelease-1>", lambda _e: setattr(self, "drag", None))
 
     def key(self, event, command):
-        if isinstance(event.widget, (tk.Entry, ttk.Combobox)) and event.keysym != "Escape":
+        if (isinstance(event.widget, (tk.Entry, ttk.Combobox)) and
+                event.keysym in ("Left", "Right", "Home", "End", "space")):
+            return
+        if isinstance(event.widget, tk.Entry) and event.keysym.lower() in ("z", "y"):
             return
         command()
         return "break"
@@ -440,13 +451,21 @@ class MotionEditor:
             self.session.close()
         self.session = session
         self.motion = m = session.motion
+        self._take_token = object()
+        self._revision = object()
+        self._saved_revision = None
+        self.radii = _SMOOTHING.copy()
+        if m.radius not in self.radii.values():
+            self.radii[f"{m.radius} 帧"] = m.radius
+        self.smooth_box.configure(values=tuple(self.radii))
+        self.strength.set(next(name for name, radius in self.radii.items() if radius == m.radius))
         mode = m.meta.get("depth_mode", "fixed")
         self.depth_mode.set(next(name for name, key in body_depth.MODES.items() if key == mode))
         focal = m.meta.get("focal_px")
         self.focal.set(str(focal) if focal is not None else "")
         self.frame = self.first = 0
         self.last = len(m) - 1
-        self._mark_saved(saved)
+        self._refresh_saved(saved=saved)
         self.history.clear()
         self.future.clear()
         self.timeline.total = len(m)
@@ -467,9 +486,20 @@ class MotionEditor:
             self.notice(f"分析完成    ·    {int(m.valid.sum()):,} / {len(m):,} 帧有效    ·    请保存动作以便继续编辑",
                         bool((~m.valid).any()))
 
-    def _mark_saved(self, saved):
-        self.changed = not saved
+    def _refresh_saved(self, *, saved=False):
+        if saved:
+            self._saved_revision = self._revision
+        self.changed = self._revision is not self._saved_revision
         self.win.title("GNM Studio   /   视频动作" + ("    ·    未保存" if self.changed else ""))
+
+    def _record(self, edit):
+        # Keep an identity for each undo step instead of copying a long take.
+        # A new branch at the same undo depth must not match an earlier save.
+        self.history.append((self._revision, edit))
+        del self.history[:-64]
+        self.future.clear()
+        self._revision = object()
+        self._refresh_saved()
 
     def _validity(self):
         m = self.motion
@@ -485,6 +515,7 @@ class MotionEditor:
     def _position(self):
         m = self.motion
         i = self.frame
+        self.refresh_transfer()
         local = ui.clock(m.times[i] - m.times[0], 1.)
         self.position.set(f"{i+1:,} / {len(m):,}   ·   {local}")
         self.selection.set(f"导出 {self.first+1:,} – {self.last+1:,} 帧   ·   Shift 拖动选段")
@@ -513,8 +544,19 @@ class MotionEditor:
         self.timeline.draw()
         self.request()
 
+    def depth_ready(self, *, ask=False):
+        view = self.inspector
+        if view is None or not view.pending:
+            return True
+        if ask:
+            return view.confirm_input()
+        # A drag can trigger hundreds of callbacks. Do not open a dialog per
+        # callback, move the draft to another frame or silently throw it away.
+        self.notice(f"第 {self.frame+1:,} 帧深度偏移尚未写入。请在深度窗口按 Enter 确认或按 Esc 还原。", True)
+        return False
+
     def seek(self, frame):
-        if self.motion is None:
+        if self.motion is None or not self.depth_ready():
             return
         self.pause()
         self.frame = min(len(self.motion) - 1, max(0, int(frame)))
@@ -524,7 +566,7 @@ class MotionEditor:
         self.seek(self.frame + delta)
 
     def trim(self, a, b, _event=None):
-        if self.motion is None or self.operation is not None:
+        if self.motion is None or self.operation is not None or not self.depth_ready():
             return
         self.pause()
         low, high = sorted((int(a), int(b)))
@@ -534,14 +576,14 @@ class MotionEditor:
         self.seek(b)
 
     def full(self):
-        if self.motion is not None and self.operation is None:
+        if self.motion is not None and self.operation is None and self.depth_ready():
             current = self.frame
             self.trim(0, len(self.motion) - 1)
             self.timeline.fit()
             self.seek(current)
 
     def next_review(self):
-        if not len(self.review):
+        if not len(self.review) or not self.depth_ready():
             return
         i = int(np.searchsorted(self.review, self.frame, side="right")) % len(self.review)
         self.seek(self.review[i])
@@ -553,7 +595,7 @@ class MotionEditor:
             self.play_button.configure(text="播放")
 
     def toggle(self):
-        if self.motion is None or self.operation is not None:
+        if self.motion is None or self.operation is not None or not self.depth_ready():
             return
         if self.playing:
             self.pause()
@@ -594,6 +636,8 @@ class MotionEditor:
         self._controls()
 
     def confirm(self, closing=False):
+        if not self.depth_ready(ask=True):
+            return False
         if not self.changed:
             return True
         message = ("关闭会丢失尚未保存的动作。要关闭吗？" if closing else
@@ -681,7 +725,7 @@ class MotionEditor:
         self._start(self.session.relink, (Path(file),), linked, "正在检查原片")
 
     def save(self):
-        if self.motion is None or self.operation is not None:
+        if self.motion is None or self.operation is not None or not self.depth_ready(ask=True):
             return
         self.pause()
         file = filedialog.asksaveasfilename(parent=self.win, title="保存全部身体动作",
@@ -690,12 +734,12 @@ class MotionEditor:
         if not file:
             return
         def done(path):
-            self._mark_saved(True)
+            self._refresh_saved(saved=True)
             self.notice("已保存完整动作   ·   点击打开文件夹    " + path.name, output=path)
         self._start(self.motion.save, (file,), done, "正在保存动作")
 
     def export(self):
-        if self.motion is None or self.operation is not None:
+        if self.motion is None or self.operation is not None or not self.depth_ready(ask=True):
             return
         self.pause()
         try:
@@ -727,6 +771,21 @@ class MotionEditor:
             return current or ColorAtlas.load(EXAMPLES / "Body-Atlas.png")
         self._start(read, (), done, "正在采用当前贴图", cancellable=False)
 
+    def refresh_transfer(self):
+        if self.closed or self.motion is None:
+            return
+        origin = getattr(self.parent, "pose_origin", None)
+        if origin is None:
+            text = _TRANSFER_HELP
+        elif origin[0] is not self._take_token:
+            text = "当前摆姿来自另一段动作。\n写回前请核对目标帧。"
+        elif origin[1] == self.frame:
+            text = f"已取回第 {self.frame+1:,} 帧。\n调整后可写回此帧关节。"
+        else:
+            text = f"已取回第 {origin[1]+1:,} 帧，当前第 {self.frame+1:,} 帧。\n写回时可选择目标帧。"
+        if self.transfer.get() != text:
+            self.transfer.set(text)
+
     def fetch(self):
         if self.motion is None or self.operation is not None:
             return
@@ -738,11 +797,13 @@ class MotionEditor:
         parent.commit_input()
         parent.remember()
         parent.pose = self.motion.pose(self.frame)
+        parent.pose_origin = self._take_token, self.frame
         parent.sync()
         parent.notice(f"已取回动作第 {self.frame+1} 帧。修改后返回视频动作窗口，点击「写回关节」。")
         self.notice("已送到身体摆姿窗口。请在该窗口编辑后返回此处写回。")
         parent.win.deiconify()
         parent.win.lift()
+        parent.stage.focus_set()
 
     def show_depth(self):
         if self.motion is None or self.operation is not None:
@@ -753,6 +814,7 @@ class MotionEditor:
         else:
             self.inspector.win.deiconify()
             self.inspector.win.lift()
+        self.inspector.canvas.focus_set()
 
     def _replace_depth(self, frame, edits):
         keys = self.motion.depth_keys.copy()
@@ -767,9 +829,10 @@ class MotionEditor:
                 keys[index] = value
         if not before:
             return None
+        had_base = self.motion.depth_base is not None
         self.motion.set_depth_keys(keys)
         self.session.view = self.session.cache.stage(self.motion)
-        return body_depth.DepthChange(frame, before)
+        return body_depth.DepthChange(frame, before, had_base)
 
     def change_depth(self, edits):
         if self.motion is None or self.operation is not None:
@@ -778,10 +841,7 @@ class MotionEditor:
         entry = self._replace_depth(self.frame, edits)
         if entry is None:
             return
-        self.history.append(entry)
-        self.history = self.history[-64:]
-        self.future.clear()
-        self._mark_saved(False)
+        self._record(entry)
         if self.inspector is not None:
             self.inspector.refresh(redraw=True)
         self._controls()
@@ -793,54 +853,76 @@ class MotionEditor:
         return i, m.degrees[i].copy(), bool(m.edited[i]), bool(m.locked[i])
 
     def apply(self):
-        if self.motion is None or self.operation is not None:
+        if self.motion is None or self.operation is not None or not self.depth_ready():
             return
         self.pause()
         parent = self.parent
+        if getattr(parent, "writing", False):
+            self.notice("请先等待摆姿窗口的任务完成。", True)
+            return
         parent.commit_input()
+        origin = getattr(parent, "pose_origin", None)
+        warning = ""
+        confirmed = False
+        if origin is not None and origin[0] is not self._take_token:
+            warning = "当前摆姿来自另一段动作，请核对目标帧。\n"
+        elif origin is not None and origin[1] != self.frame:
+            choice = messagebox.askyesnocancel(
+                "选择写回帧",
+                f"取回的是第 {origin[1]+1:,} 帧，当前正在查看第 {self.frame+1:,} 帧。\n\n"
+                f"「是」写回取回的第 {origin[1]+1:,} 帧。\n"
+                f"「否」改选当前第 {self.frame+1:,} 帧，稍后确认。\n"
+                "「取消」不修改动作。\n\n只写入关节旋转，保留骨盆位置、体型与表情。可用 Ctrl+Z 撤销。",
+                default="cancel", parent=self.win)
+            if choice is None:
+                return
+            if choice:
+                self.seek(origin[1])
+                confirmed = True
         if np.array_equal(parent.pose.degrees, self.motion.degrees[self.frame]):
             self.notice("关节旋转未改变。体型与表情沿用整段动作的设置。")
             return
-        if not messagebox.askokcancel("写回关节", f"将摆姿窗口的关节旋转写入动作第 {self.frame+1} 帧？\n"
-                                      "保留该帧骨盆位置、全片体型与表情。可用 Ctrl+Z 撤销。",
-                                      default="cancel", parent=self.win):
+        if not confirmed and not messagebox.askokcancel(
+                "写回关节", warning + f"将摆姿窗口的关节旋转写入动作第 {self.frame+1} 帧？\n"
+                "保留该帧骨盆位置、全片体型与表情。可用 Ctrl+Z 撤销。", default="cancel", parent=self.win):
             return
-        self.history.append(self._bookmark())
-        self.history = self.history[-64:]
-        self.future.clear()
+        before = self._bookmark()
         self.motion.degrees[self.frame] = parent.pose.degrees
         self.motion.edited[self.frame] = True
         self.motion.locked[self.frame] = False
-        self._mark_saved(False)
+        self._record(before)
         self._validity()
         self._position()
         self.notice(f"已写回第 {self.frame+1} 帧关节。请复查与前后帧及地面的衔接。")
 
     def _restore(self, source, target):
-        if not source or self.operation is not None:
+        if not source or self.operation is not None or not self.depth_ready():
             return
         self.pause()
-        if isinstance(source[-1], body_depth.DepthChange):
-            entry = source[-1]
+        revision, entry = source[-1]
+        if isinstance(entry, body_depth.DepthChange):
             inverse = self._replace_depth(entry.frame, entry.restore)
-            source.pop()
+            if not entry.had_base and not self.motion.depth_keys:
+                self.motion.depth_base = None
             if inverse is not None:
-                target.append(inverse)
+                target.append((self._revision, inverse))
             self.frame = entry.frame
+        else:
+            i, values, edited, locked = entry
+            self.frame = i
+            target.append((self._revision, self._bookmark()))
+            self.motion.degrees[i] = values
+            self.motion.edited[i] = edited
+            self.motion.locked[i] = locked
+        source.pop()
+        self._revision = revision
+        self._refresh_saved()
+        if isinstance(entry, body_depth.DepthChange):
             if self.inspector is not None:
                 self.inspector.refresh(redraw=True)
-            self._mark_saved(False)
             self._controls()
-            self._position()
-            return
-        i, values, edited, locked = source.pop()
-        self.frame = i
-        target.append(self._bookmark())
-        self.motion.degrees[i] = values
-        self.motion.edited[i] = edited
-        self.motion.locked[i] = locked
-        self._mark_saved(False)
-        self._validity()
+        else:
+            self._validity()
         self._position()
 
     def undo(self):
@@ -864,6 +946,8 @@ class MotionEditor:
             return True
         if not force and not self.can_close():
             return False
+        if destroy and not force:
+            return_focus(self.win, getattr(self.parent, "stage", None))
         self.closed = True
         if self.inspector is not None:
             self.inspector.close()

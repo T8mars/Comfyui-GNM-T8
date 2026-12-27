@@ -40,6 +40,9 @@ class QualityLogic(unittest.TestCase):
             for i in range(len(take)):
                 for j in range(i,len(take)):
                     self.assertEqual(q.valid_range(take,i,j,gap),edited.valid[i:j+1].all(),(i,j,gap))
+                    holes = np.flatnonzero(~edited.valid[i:j+1])
+                    expected = i + int(holes[0]) if len(holes) else None
+                    self.assertEqual(q.unresolved_frame(take,i,j,gap),expected,(i,j,gap))
         take.mode="batch"
         self.assertFalse(q.valid_range(take,2,2,2))
 

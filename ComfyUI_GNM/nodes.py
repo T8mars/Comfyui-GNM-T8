@@ -8,6 +8,7 @@ import threading
 import weakref
 from contextlib import contextmanager
 from dataclasses import dataclass
+from numbers import Integral, Real
 
 from . import __version__, host
 from . import cache as queue_cache
@@ -44,6 +45,21 @@ def string(default="", tooltip=None):
 
 def combo(*values):
     return list(values), {"default": values[0]}
+
+
+def _check_numbers(node, values):
+    """Connected primitive values bypass the host's literal widget checks."""
+    for fields in node.INPUT_TYPES().values():
+        for name, spec in fields.items():
+            kind = spec[0]
+            if kind not in ("INT", "FLOAT") or name not in values:
+                continue
+            value = values[name]
+            lo, hi = spec[1]["min"], spec[1]["max"]
+            if (isinstance(value, bool) or not isinstance(value, Integral if kind == "INT" else Real)
+                    or not lo <= value <= hi or not math.isfinite(value)):
+                unit = "整数" if kind == "INT" else "有限数值"
+                raise ValueError(f"{name} 需要 {lo}～{hi} 之间的{unit}，请检查控件或上游连线。")
 
 
 ASSETS = ("GNM_ASSETS",)
@@ -143,9 +159,13 @@ class GNMLoadAssets(Node):
 
     @staticmethod
     def IS_CHANGED(root="auto", scope="all", device="auto", quality="fast", threads=0, cache="reuse", verify=False):
+        if root is None:
+            return queue_cache.fresh_key()
         roots = host.resolve_roots(root)
         groups = (scope,)
-        if verify:
+        # Connected values appear as None during host fingerprinting. When
+        # the group cannot be inferred, conservatively cover every model.
+        if verify is None or verify or scope is None or quality is None:
             groups = ("all",)
         elif scope == "track":
             groups = {"fast": ("small",), "quality": ("large",), "review": ("small", "large")}.get(quality)
@@ -156,8 +176,14 @@ class GNMLoadAssets(Node):
             # projected points then reads this GLR group's metadata too.
             groups = ("small" if quality == "fast" else "large", "shape", "openxr")
         api = host.core()
-        with host.core_module("assets").verify_interrupt(queue_cache.check_pending):
+        models = host.core_module("assets")
+        with models.verify_interrupt(queue_cache.check_pending):
             content = tuple(api.fingerprint(roots, scope=group) for group in groups)
+            if groups != ("all",) and queue_cache.output_requested(1):
+                # The second socket describes *every* group. Keep the scoped
+                # model digest, but refresh the report when a file moves,
+                # appears or disappears elsewhere in the selected roots.
+                content += (models.report(roots, verify=False, include_body=False),)
         if len(content) == 1:
             content = content[0]
         return host.cache_tag(__version__, tuple(map(str, roots)), scope, device, quality, threads, cache, verify, content)
@@ -451,6 +477,7 @@ class GNMRefine(Node):
     @staticmethod
     def run(assets, params, steps=250, fast_video=False):
         from time import perf_counter
+        _check_numbers(GNMRefine, locals())
         start = perf_counter()
         with assets.engine("shape") as engine:
             options = {"fast_video": True} if fast_video else {}
@@ -500,6 +527,7 @@ class GNMEditRetarget(Node):
             translation="pose", eye_strength=-1., gaze_x=0., gaze_y=0.,
             head_yaw=0., head_pitch=0., head_roll=0., assets=None, smile=0.,
             blink_left=0., blink_right=0., jaw=0., brows=0., pucker=0., cheeks=0.):
+        _check_numbers(GNMEditRetarget, locals())
         host.interrupt()
         source = target if driver is None else driver
         if translation not in ("pose", "driver", "target"):
@@ -530,6 +558,14 @@ class GNMRenderPass(Node):
     RETURN_TYPES = ("IMAGE", "MASK")
     RETURN_NAMES = ("image", "mask")
 
+    @staticmethod
+    def IS_CHANGED(**inputs):
+        # A loaded NPZ or template can bypass both detection and prediction.
+        # A connected mode is not available when the host asks for a key.
+        if "images" in inputs and inputs.get("mode") in (None, "overlay", "points"):
+            return queue_cache.image_origin() or host.cache_tag("image")
+        return host.cache_tag("no_background")
+
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {
@@ -549,7 +585,10 @@ class GNMRenderPass(Node):
     def run(assets, params, mode="clay", region="head", width=0, height=0,
             yaw=0., pitch=0., roll=0., zoom=1., dilate=0, feather=0, invert=False,
             flip_y=False, near=0., far=0., images=None, supersample=1, opacity=.62, line_width=1.):
+        _check_numbers(GNMRenderPass, locals())
         from .tensors import render_batch
+        if images is not None and mode in ("overlay", "points"):
+            queue_cache.check_image_batch(images)
         camera = dict(yaw=yaw, pitch=pitch, roll=roll, zoom=zoom)
         with assets.engine("shape") as engine:
             return render_batch(engine, params, mode, images, width, height, near, far, camera,
@@ -584,6 +623,7 @@ class GNMRenderVideo(Node):
 
     @staticmethod
     def run(assets, params, **options):
+        _check_numbers(GNMRenderVideo, options)
         from .video import render_video, video_file_type
         video_file = video_file_type()
         with host.temporary_video() as (staging, target):
@@ -604,6 +644,7 @@ class GNMToMesh(Node):
 
     @staticmethod
     def run(assets, params, frame=-1, yaw=0., pitch=0., roll=0., zoom=1.):
+        _check_numbers(GNMToMesh, locals())
         from .tensors import mesh_batch
         with assets.engine("shape") as engine:
             return (mesh_batch(engine, params, frame, yaw, pitch, roll, zoom),)
@@ -641,6 +682,7 @@ class GNMExpressionCurves(Node):
 
     @staticmethod
     def run(assets, params, channel="0", frame=0, smooth=0):
+        _check_numbers(GNMExpressionCurves, locals())
         import numpy as np
         if not 0 <= frame < len(params):
             raise ValueError(f"请在 0～{len(params) - 1} 之间选择帧号。")
@@ -696,6 +738,10 @@ class GNMLoadTake(Node):
 
     @staticmethod
     def IS_CHANGED(source="output/GNM", file=host.LATEST, start=0, stop=0):
+        if file is None:
+            file = queue_cache.text_input("file")
+        if source is None or file is None:
+            return queue_cache.fresh_key()
         path = host.take_file(source, file)
         return host.cache_tag(str(path), queue_cache.take_check(path, source, fingerprint=True), start, stop)
 
@@ -768,11 +814,11 @@ class GNMSaveTake(Node):
                    for k in ("valid", "interpolated", "shots")):
                 raise ValueError("参数与曲线的有效帧、补帧或镜头不一致，请从同一组参数生成曲线，或分开保存。")
             if "source_last_duration_seconds" in curves:
-                expected = 1. / params.fps
-                if params.meta.get("source_last_time_seconds", params.times[-1]) == params.times[-1]:
-                    expected = params.meta.get("source_last_duration_seconds", expected)
+                expected = host.core_module("takes").recorded_last_duration(params, strict=True)
+                if expected is None:
+                    expected = 1. / params.fps
                 tail = curves["source_last_duration_seconds"]
-                if (type(tail) not in (int, float) or type(expected) not in (int, float)
+                if (type(tail) not in (int, float) or not math.isfinite(tail) or tail <= 0
                         or not math.isclose(tail, expected, abs_tol=1.e-7, rel_tol=0)):
                     raise ValueError("参数与曲线的末帧时长不一致，请核对原始选段。")
             if any(k in curves and not np.array_equal(curves[k], getattr(params, k))

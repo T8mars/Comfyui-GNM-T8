@@ -279,6 +279,8 @@ class Updates:
             if event.widget is not pop:
                 return
             self.window = None
+            self.mode_var = self.status = self.progress = self.primary = self.undo = None
+            self.switches = []
             restore = owner is not None and not owner_gone and owner.winfo_exists()
             if restore:
                 owner.unbind("<Destroy>", binding)

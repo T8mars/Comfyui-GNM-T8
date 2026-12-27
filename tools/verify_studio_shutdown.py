@@ -185,7 +185,7 @@ def fixture(folder, name, scenario):
     root.protocol("WM_DELETE_WINDOW", closed)
     root.after(200, ready)
     root.after(200, watchdog)
-    with patch.object(app.messagebox, "askyesno", side_effect=[False, True]) as prompts:
+    with patch.object(app.messagebox, "askyesnocancel", side_effect=[None, False]) as prompts:
         root.deiconify()
         root.mainloop()
         record["prompts"] = prompts.call_count

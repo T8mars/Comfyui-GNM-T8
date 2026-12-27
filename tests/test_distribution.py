@@ -161,3 +161,22 @@ class Distribution(unittest.TestCase):
                      '//outside/file','a/./file','a/CON','../','file.',''):
             with self.assertRaises(ValueError):
                 _local_file(self.build,name)
+
+    def test_welcome_checks_both_animation_importers(self):
+        from unittest.mock import patch
+        from tools import welcome
+        desktop = self.build / "GNM-Studio/desktop"
+        desktop.mkdir(parents=True)
+        page = self.build / "开始使用.html"
+        page.write_text("139 秒功能演示 2 分 19 秒 " + welcome.IMPORT_HELP, "utf8")
+        for name in ("BODY.md", "Blender_GNM.md", "Live2D_Clock.md"):
+            (desktop / name).write_bytes((ROOT / "desktop" / name).read_bytes())
+        with patch.object(welcome, "demo_duration", return_value=139):
+            for name in ("Blender_GNM.py", "body_blender.py"):
+                with self.assertRaisesRegex(ValueError, name):
+                    welcome.verify(page)
+                (desktop / name).write_bytes((ROOT / "desktop" / name).read_bytes())
+            welcome.verify(page)
+            page.write_text(page.read_text("utf8").replace("desktop/body_blender.py", "desktop/Blender_GNM.py"), "utf8")
+            with self.assertRaisesRegex(ValueError, "body_blender"):
+                welcome.verify(page)

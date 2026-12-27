@@ -46,6 +46,10 @@ def _number(value):
 
 def live2d_mapping(values):
     """Complete partial mappings. Keep the 1.2 shape for all enabled rows."""
+    return _mapping(values, allow_empty=False)
+
+
+def _mapping(values, *, allow_empty):
     if not isinstance(values, dict) or not values.keys() <= LIVE2D.keys():
         raise ValueError("Live2D 映射包含未知参数或无效数据")
     result, ids = {}, set()
@@ -74,7 +78,7 @@ def live2d_mapping(values):
             ids.add(name)
         else:
             result[key]["enabled"] = False
-    if not ids:
+    if not ids and not allow_empty:
         raise ValueError("请至少启用一个 Live2D 参数")
     return result
 
@@ -201,23 +205,42 @@ def match_catalog(catalog, current=None):
     Loading a role replaces the active set, so the user may switch to a model
     with more or fewer bindings. Zero matches are editable before applying.
     """
-    rows = live2d_mapping({} if current is None else current)
+    # The editor may temporarily have no active IDs after loading a different
+    # model. Keep its dormant aliases and gains for the next matching model.
+    rows = _mapping({} if current is None else current, allow_empty=True)
     spellings = {}
     for name in catalog.labels:
         spellings.setdefault(_normalized(name), []).append(name)
-    used = set()
+    used, assigned = set(), set()
+    # Resolve existing active assignments before defaults or spelling guesses.
+    # Otherwise a disabled row earlier in the table can steal a manual binding.
+    for active in (True, False):
+        pending = [key for key, row in rows.items() if row.get("enabled", True) is active]
+        if not active:
+            # When the previous role matched nothing, the user's explicit
+            # alias is more informative than an untouched default ID.
+            pending.sort(key=lambda key: rows[key]["id"] == key)
+        for phase in ("current", "standard", "variant"):
+            for key in pending:
+                if key in assigned:
+                    continue
+                row = rows[key]
+                if phase == "variant":
+                    hits = spellings.get(_normalized(key), [])
+                    match = hits[0] if len(hits) == 1 else None
+                else:
+                    match = row["id"] if phase == "current" else key
+                limits = catalog.limits.get(match)
+                if (match not in catalog.labels or match in used or
+                        limits is not None and limits[0] == limits[2]):
+                    continue
+                used.add(match)
+                assigned.add(key)
+                row["id"] = match
+                row.pop("enabled", None)
     for key, row in rows.items():
-        name = row["id"]
-        hits = spellings.get(_normalized(key), [])
-        match = name if name in catalog.labels else key if key in catalog.labels else hits[0] if len(hits) == 1 else None
-        limits = catalog.limits.get(match)
-        if (match is None or match in used or
-                limits is not None and limits[0] == limits[2]):
+        if key not in assigned:
             row["enabled"] = False
-            continue
-        used.add(match)
-        row["id"] = match
-        row.pop("enabled", None)
     return rows
 
 

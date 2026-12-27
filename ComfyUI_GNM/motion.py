@@ -32,12 +32,10 @@ def _intervals(mask, shots=None):
 def _clock(take):
     """Add an end marker without rebasing the project's presentation timestamps."""
     times = np.asarray(take.times, dtype=np.float64)
-    last = None
-    if take.meta.get("source_last_time_seconds", times[-1]) == times[-1]:
-        last = take.meta.get("source_last_duration_seconds")
+    last = host.core_module("takes").recorded_last_duration(take, strict=True)
     if last is None:
         last = 1. / take.fps
-    if (type(last) not in (int, float) or not math.isfinite(last) or last <= 0
+    if (not math.isfinite(last) or last <= 0
             or not np.isfinite(times).all() or (np.diff(times) <= 0).any()):
         raise ValueError("动画时间戳应递增，末帧时长须为正数。")
     return np.r_[times, times[-1] + last]

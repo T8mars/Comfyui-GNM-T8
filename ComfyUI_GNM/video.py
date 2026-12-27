@@ -315,13 +315,14 @@ def _timeline(take, last_duration=None):
     times = np.asarray(take.times, dtype=np.float64) - take.times[0]
     if np.any(np.diff(times) <= 0) or not np.isfinite(times).all():
         raise ValueError("时间戳重复、缺失或倒序，无法编码视频。")
-    if last_duration is None and take.meta.get("source_last_time_seconds") == take.times[-1]:
-        # A saved take can be sliced. Only the original final frame inherits
-        # the source tail, otherwise derive it from the current source or FPS.
-        last_duration = take.meta.get("source_last_duration_seconds")
+    if last_duration is None:
+        # A legacy take may record its final hold without a separate end PTS.
+        # An explicit mismatched PTS still identifies a stale hold after slicing.
+        last_duration = host.core_module("takes").recorded_last_duration(take, strict=True)
     if last_duration is None:
         last_duration = 1 / float(rate)
-    if not isinstance(last_duration, (int, float)) or not math.isfinite(last_duration) or last_duration <= 0:
+    if (isinstance(last_duration, bool) or not isinstance(last_duration, (int, float))
+            or not math.isfinite(last_duration) or last_duration <= 0):
         raise ValueError("末帧时长无效，请检查视频时间戳。")
     if (math.isclose(last_duration, 1 / float(rate), abs_tol=1e-6)
             and np.allclose(times, np.arange(len(take)) / float(rate), atol=1e-6, rtol=0)):

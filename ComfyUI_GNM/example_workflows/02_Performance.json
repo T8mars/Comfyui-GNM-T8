@@ -184,7 +184,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "auto",
@@ -263,7 +263,7 @@
       "properties": {
         "Node name for S&R": "GNMDetectTrack",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "video",
@@ -312,7 +312,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "auto",
@@ -371,7 +371,7 @@
       "properties": {
         "Node name for S&R": "GNMPredictHead",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "",
@@ -415,7 +415,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadTake",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "output/GNM",
@@ -472,7 +472,7 @@
       "properties": {
         "Node name for S&R": "GNMEditRetarget",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         1,
@@ -536,7 +536,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "auto",
@@ -601,7 +601,7 @@
       "properties": {
         "Node name for S&R": "GNMRenderPass",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "clay",
@@ -762,7 +762,7 @@
       "properties": {
         "Node name for S&R": "GNMSaveTake",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "performance",

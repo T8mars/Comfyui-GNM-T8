@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 from secrets import token_hex
+import stat
 import threading
 import weakref
 
@@ -39,6 +40,40 @@ def _context():
             or not hasattr(prompt, "has_node") or not prompt.has_node(current.node_id)):
         return None, None
     return prompt, current.node_id
+
+
+def output_requested(index):
+    """Avoid polling unrelated model groups when the report has no consumers."""
+    prompt, node_id = _context()
+    if prompt is None or not callable(getattr(prompt, "all_node_ids", None)):
+        return True
+    for child in prompt.all_node_ids():
+        for link in prompt.get_node(child).get("inputs", {}).values():
+            if (isinstance(link, (list, tuple)) and len(link) == 2
+                    and link[0] == node_id and link[1] == index):
+                return True
+    return False
+
+
+def text_input(port):
+    """Only follow built-in literal text. Never run a connected node to probe its cache."""
+    prompt, node_id = _context()
+    if prompt is None:
+        return None
+    link = prompt.get_node(node_id)["inputs"].get(port)
+    if (not isinstance(link, (list, tuple)) or len(link) != 2 or link[1] != 0
+            or not isinstance(link[0], str) or not prompt.has_node(link[0])):
+        return None
+    upstream = prompt.get_node(link[0])
+    if upstream["class_type"] not in ("PrimitiveString", "PrimitiveStringMultiline"):
+        return None
+    value = upstream["inputs"].get("value")
+    return value if isinstance(value, str) else None
+
+
+def fresh_key():
+    """An unknown source must run again. Keep NaN and local paths out of metadata."""
+    return token_hex(32)
 
 
 def check_pending():
@@ -126,7 +161,7 @@ def video_key(port):
     """Follow only known native file routes. Unknown upstreams must re-execute."""
     prompt, node_id = _context()
     key = _native_video(prompt, node_id, port, True) if prompt is not None else None
-    return key or token_hex(32)
+    return key or fresh_key()
 
 
 def image_origin(*, fingerprint=True):
@@ -200,25 +235,38 @@ _epochs = {}
 _MAX_OUTPUTS = 128
 
 
-def output_snapshot(path):
-    """Include nested Live2D segments and every part of an animation."""
+def output_snapshot(path, *, check=None):
+    """Detect in-place edits even if a sync tool preserves size and mtime."""
+    assets = host.core_module("assets")
+
+    def revision(file, info):
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("输出目录中存在非常规文件。")
+        return info.st_size, info.st_mtime_ns, info.st_ino, assets.file_revision(file, info)
+
     def inventory(directory):
         with os.scandir(directory) as entries:
-            for item in entries:
+            for index, item in enumerate(entries):
+                if check is not None and index % 32 == 0:
+                    check()
                 if item.is_symlink() or getattr(item, "is_junction", lambda: False)():
                     raise ValueError("输出目录内包含链接。")
                 if item.is_dir(follow_symlinks=False):
                     yield from inventory(item.path)
                 else:
                     info = item.stat(follow_symlinks=False)
-                    yield (os.path.relpath(item.path, path), info.st_size, info.st_mtime_ns)
+                    yield os.path.relpath(item.path, path), revision(item.path, info)
 
     if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
         raise ValueError("输出路径为链接。")
-    if path.is_file():
-        stat = path.stat()
-        return stat.st_size, stat.st_mtime_ns, stat.st_ino
-    return host.cache_tag(sorted(inventory(path)))
+    # On filesystems without an independent change clock, file_revision
+    # verifies the contents. Allow that read to be interrupted too.
+    with assets.verify_interrupt(check):
+        if path.is_file():
+            if check is not None:
+                check()
+            return revision(path, path.stat())
+        return host.cache_tag(sorted(inventory(path)))
 
 
 def published(target, snapshot, kind):
@@ -239,7 +287,9 @@ def output_key(kind):
             if group != kind or path.parent != base:
                 continue
             try:
-                current = output_snapshot(path)
+                current = output_snapshot(path, check=check_pending)
+            except InterruptedError:
+                raise
             except (OSError, ValueError, RecursionError):
                 current = None
             if current != expected:

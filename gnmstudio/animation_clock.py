@@ -6,11 +6,13 @@ seconds since the beginning of the motion to step(), not a frame interval.
 from __future__ import annotations
 
 import csv
+from contextlib import ExitStack
 import json
 import math
 from numbers import Integral
 from pathlib import Path
 import struct
+import tempfile
 
 _FLOAT=struct.Struct('<f')
 
@@ -72,10 +74,11 @@ def write_clocks(folder, curves, first_frame, progress=None):
     if chunks.is_dir():
         index = json.loads((chunks/'index.json').read_text('utf-8'))
         parts = index['segments']
-        if index['frames'] != n or not parts:
+        if (index['frames'] != n or not isinstance(parts, list) or not parts or
+                index.get('fps', float(curves['fps'])) != float(curves['fps'])):
             raise ValueError('分段时钟与动作长度不一致')
     total = n*3 if parts else n
-    _write(folder/'performance.clock.csv', times, first_frame, progress, 0, total)
+    plans = [(folder/'performance.clock.csv', times, first_frame, 0)]
     prev = 0
     for i, part in enumerate(parts,1):
         left, right = part['first_frame_1based']-1, part['last_frame_1based']
@@ -83,16 +86,36 @@ def write_clocks(folder, curves, first_frame, progress=None):
         if (part['file'] != stem+'.motion3.json' or left != prev or not left < right <= n or
                 part['start_s'] != times[left] or part['duration_s'] != times[right]-times[left]):
             raise ValueError('分段动作时码与播放时钟不一致')
-        _write(chunks/(stem+'.clock.csv'), times[left:right+1], first_frame+left, progress, n+left, total)
+        plans.append((chunks/(stem+'.clock.csv'), times[left:right+1], first_frame+left, n+left))
         prev = right
     if parts and prev != n:
         raise ValueError('分段动作没有覆盖全部帧')
     result = dict(schema=1, file='performance.clock.csv', frame_rows=n, segments=len(parts),
                   end_s=float(times[-1]))
-    if parts:
-        from .motion_sync import write_sync
-        result['sync'] = write_sync(folder, parts, times, curves.get('shots'), float(curves['fps']),
-                                    first_frame, progress)
-    if progress:
-        progress(total,total,'Live2D 播放时钟已写入')
+    # A caller can retry this step without regenerating the original motion.
+    # Keep the CSV set and JSON fallback private until the last cancel check.
+    with tempfile.TemporaryDirectory(dir=folder, prefix='.gnm-clocks-') as tmp:
+        pending = Path(tmp)
+        products = []
+        for path, stamps, first, offset in plans:
+            if path.exists() or path.is_symlink():
+                raise FileExistsError('校时表已存在，请使用新的导出位置')
+            staged = pending/path.name
+            _write(staged, stamps, first, progress, offset, total)
+            products.append((staged, path))
+        if parts:
+            from .motion_sync import write_sync
+            result['sync'] = write_sync(pending, parts, times, curves.get('shots'), float(curves['fps']),
+                                        first_frame, progress, source_folder=chunks)
+            if result['sync']['segments']:
+                products.append((pending/'performance_sync', folder/'performance_sync'))
+        if progress:
+            progress(total,total,'Live2D 播放时钟已写入')
+        with ExitStack() as rollback:
+            for staged, path in products:
+                if path.exists() or path.is_symlink():
+                    raise FileExistsError('校时表或兼容分段已存在，请使用新的导出位置')
+                staged.rename(path)
+                rollback.callback(path.rename, staged)
+            rollback.pop_all()
     return result

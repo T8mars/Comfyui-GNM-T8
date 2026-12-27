@@ -1,15 +1,15 @@
-ComfyUI_GNM 1.6.0　·　八个练习　·　By:T8star
+ComfyUI_GNM 1.7.0　·　八个练习　·　By:T8star
 
 工作流位于节点根目录的 example_workflows，或离线整合包的「示例工作流」。
 先按节点目录的 README.md 检查依赖、模型位置并重启宿主。把 JSON 拖到画布，在 Load Image 或
 Load Video 中从「素材」目录选择相应文件。若宿主已有同名素材，请另取文件名，再在画布中选择它。
 将 v4_0 和 opencv 放在 ComfyUI 的 models/gnm 目录，或在 extra_model_paths.yaml 中指向共享模型根目录。
 模型来源　https://huggingface.co/t8star/GNM-Comfy
-首次试用建议先确认基础模型和 YuNet 已就位，04 还需要 OpenXR。节点队列不会自动下载模型。
-默认使用 CPU。要在兼容的 NVIDIA 显卡上加速，可在承担三维预测的 Load Assets 选择 cuda。
+首次试用建议先确认基础模型和 YuNet 已就位，04 还需要 OpenXR。节点队列不会自动下载模型。将 Load Assets 的 report 接到 Preview Any，可检查版本和权重状态。
+示例的 device 为 auto，默认使用 CPU。要在兼容的 NVIDIA 显卡上加速，可在承担三维预测的 Load Assets 选择 cuda。
 要使用原版 CUDA 预测图，选 cuda_base。兼容设备可用 tensor 抽查加速，或用 tensor_exact 逐帧核验。
 两种 Tensor 设置都会对照 CUDA FP32。只有逐帧核验始终交付 FP32，混合精度可能有细小偏差。
-把 report 接到 Preview Any，查看实际设备、抽查与回退情况。
+完成预测后，查看 Analyze Video 的 report 或 Save Take 的清单，核对实际设备、抽查与回退情况。
 
 第一组　从角色到表演
 
@@ -34,7 +34,7 @@ Load Video 中从「素材」目录选择相应文件。若宿主已有同名素
 07_Animation　载入 performance.mp4，默认分析开头 3 秒。一次保存 animation_source 参数、动画 GLB 和 Live2D 动作。
 若有无效帧，请在动画导出前补齐短缺口，或选择连续有效的区间。角色参数名不一致时请自定义 Live2D 映射。
 08_ResumeTake　先运行 07，再选与 07 相同的完整源视频。此图用 @animation 找到刚才的参数。
-默认保留第 5 到第 24 帧（含 5，不含 25），编辑后输出叠加视频与新参数，无需重复预测。
+默认保留帧号 5 到 24（从 0 起算，含 5，不含 25），编辑后输出叠加视频与新参数，无需重复预测。
 若 07 使用带声文件，08 也要选择同一个带声文件，避免画面与声音错位。
 
 音轨提示　audio-test.mp4 附有合成测试音，试听前请降低音量。其他示例视频没有音轨。

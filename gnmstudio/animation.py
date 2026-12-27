@@ -123,7 +123,22 @@ def _decimal(x):
     return '0' if value == '-0' else value
 
 
-def _cut_guards(times, shots):
+def _motion_labels(times):
+    """Keep ordinary motion3 text stable, but never merge distinct player keys."""
+    labels = [_decimal(t) for t in times]
+    stored = np.asarray(labels, dtype='f')
+    if np.any(np.diff(stored) <= 0):
+        # At a float32 midpoint, nine-place text can round a key onto its
+        # neighbour even though the two original timestamps were distinct.
+        # Keep decimal notation for Native's parser. Recheck the actual text.
+        for i in np.flatnonzero(stored != np.asarray(times, dtype='f')):
+            labels[i] = np.format_float_positional(float(times[i]), trim='-')
+        if np.any(np.diff(np.asarray(labels, dtype='f')) <= 0):
+            raise ValueError('Live2D 关键帧时间过密，请缩短选段')
+    return labels
+
+
+def _cut_guards(times, shots, labels=None):
     """Avoid a one-frame lag when a float32 player accumulates frame durations.
 
     Keep the original timestamps and values. Only at hard cuts, add a step to
@@ -145,7 +160,8 @@ def _cut_guards(times, shots):
         # A sub-nanosecond guard can round back to the key itself on disk.
         # Test the actual serialized times rather than the float64 intermediates.
         label = _decimal(edge)
-        if np.float32(_decimal(start)) < np.float32(label) < np.float32(_decimal(stop)):
+        left, right = labels[i:i+2] if labels is not None else (_decimal(start), _decimal(stop))
+        if np.float32(left) < np.float32(label) < np.float32(right):
             guards[i] = '2,' + label + ','
     return guards
 
@@ -222,13 +238,13 @@ def save_live2d(path, curves, mapping=None, progress=None, *, split_long=False):
     return path
 
 
-def _motion_header(duration, fps, count, segment_count):
+def _motion_header(duration, fps, count, segment_count, *, duration_label=None):
     # Explicit 0s prevent the SDK default 1-second fade from erasing short takes.
     meta = dict(Loop=False, AreBeziersRestricted=True, FadeInTime=0, FadeOutTime=0,
                 CurveCount=count, TotalSegmentCount=segment_count*count,
                 TotalPointCount=(segment_count+1)*count,
                 UserDataCount=0, TotalUserDataSize=0)
-    prefix = '{"Duration":' + _decimal(duration) + ',"Fps":' + _decimal(fps) + ','
+    prefix = '{"Duration":' + (duration_label or _decimal(duration)) + ',"Fps":' + _decimal(fps) + ','
     meta = prefix + json.dumps(meta, separators=(',', ':'))[1:]
     return '{"Version":3,"Meta":' + meta + ',"Curves":[\n'
 
@@ -236,13 +252,15 @@ def _motion_header(duration, fps, count, segment_count):
 def _write_motion(path, times, fps, shots, channels, mapping, progress, offset, total):
     n = len(times) - 1
     count = len(channels)
-    guards = _cut_guards(times, shots)
-    # Reuse timestamp strings, stream one chunk of one channel at a time.
-    segments = [('2' if i < len(shots) and shots[i] != shots[i-1] and i-1 not in guards else '0')
-                + ',' + _decimal(t) + ','
-                for i, t in enumerate(times[1:], 1)]
+    segments = _motion_labels(times)
+    guards = _cut_guards(times, shots, segments)
+    # Reuse the timestamp buffer. A long motion can contain 200,000 keys.
+    for i in range(1, n+1):
+        cut = i < len(shots) and shots[i] != shots[i-1] and i-1 not in guards
+        segments[i-1] = ('2,' if cut else '0,') + segments[i] + ','
+    last = segments.pop()
     with atomic(path) as tmp, tmp.open('w', encoding='utf-8', newline='\n') as out:
-        out.write(_motion_header(times[-1], fps, count, n + len(guards)))
+        out.write(_motion_header(times[-1], fps, count, n + len(guards), duration_label=last))
         for channel, (dest, values) in enumerate(_mapped_channels(channels, mapping)):
             if channel:
                 out.write(',\n')

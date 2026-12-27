@@ -163,6 +163,7 @@ class TkSession(unittest.TestCase):
         self.stack.enter_context(patch.object(app.messagebox, "showerror",
                                               side_effect=lambda title, msg, **kw: self.errors.append(msg)))
         self.stack.enter_context(patch.object(app.messagebox, "askyesno", return_value=True))
+        self.stack.enter_context(patch.object(app.messagebox, "askyesnocancel", return_value=False))
         self.stack.enter_context(patch.object(app, "folder"))
         self.settings = self.base / "studio.json"
         save = wf.save_settings
@@ -214,6 +215,15 @@ class TkSession(unittest.TestCase):
                 self.assertFalse(self.errors, self.errors)
         finally:
             self.stack.close()
+            # Drop the fixture's dialog override and bound callbacks before collecting.
+            # Otherwise an inference thread in the next test may finalize this Tcl interpreter.
+            if hasattr(self, "s"):
+                self.s.__dict__.pop("dialog", None)
+                del self.s
+                s = None
+            if hasattr(self, "root"):
+                self.root.__dict__.pop("report_callback_exception", None)
+                del self.root
             gc.collect()
 
     def wait(self, timeout=8):
@@ -1355,8 +1365,9 @@ class TestStudio(TkSession):
         s.replace(None, take())
         s.checks["mirror"].invoke()
         self.wait()
-        with patch.object(app.messagebox, "askyesno", return_value=False):
+        with patch.object(app.messagebox, "askyesnocancel", return_value=None) as confirm:
             s.close()
+        confirm.assert_called_once()
         self.assertFalse(s.closing)
         pop = s.dialog("body stub")
         s.body_editor = Event(win=pop, close=lambda: False)

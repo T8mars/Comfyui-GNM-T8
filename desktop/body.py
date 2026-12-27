@@ -42,6 +42,20 @@ def open_body(parent, engine):
     return BodyEditor(parent, engine)
 
 
+def return_focus(window, target=None):
+    """Move focus before destroying a modeless child, only if it still owns it."""
+    current = str(window.tk.call("focus", "-displayof", window))
+    if current != str(window) and not current.startswith(str(window) + "."):
+        return
+    if target is None:
+        try:
+            target = window.master.focus_lastfor()
+        except KeyError:  # ttk popdowns do not have Python widget objects
+            target = window.master
+    if target is not None and target.winfo_viewable():
+        target.focus_set()
+
+
 def _same_pose(left, right):
     return all(np.array_equal(getattr(left, k), getattr(right, k))
                for k in ("degrees", "shape", "expression"))
@@ -60,6 +74,9 @@ class BodyEditor:
         self.queue = SimpleQueue()
         self.busy = self.dirty = self.loading = self.closed = False
         self.model = self.pose = self.xy = self.saved_pose = None
+        # A motion frame reference is an opaque take token and an index, never
+        # a reference to the motion arrays or the video decoder.
+        self.pose_origin = self.last_pose_save = None
         self.motion_editor = None
         self.geometry_cache = body.PreviewGeometry()
         self.texture = self.tile_backup = None
@@ -126,6 +143,7 @@ class BodyEditor:
 
         self.start(load, self.build)
         self.timer = win.after(35, self.poll)
+        self.stage.focus_set()
 
     def notice(self, message, error=False):
         self.status_label.configure(fg=ui.WARN if error else ui.ACCENT, cursor="arrow")
@@ -133,10 +151,12 @@ class BodyEditor:
         self.last_export = None
 
     def shortcut(self, event, command):
-        if self.model is not None and not isinstance(event.widget, ttk.Combobox):
-            if event.keysym.lower() != 'f' or not isinstance(event.widget, tk.Entry):
-                command()
-                return 'break'
+        if self.model is None or self.closed:
+            return
+        if event.keysym.lower() == 'f' and isinstance(event.widget, (tk.Entry, ttk.Combobox)):
+            return
+        command()
+        return 'break'
 
     def confirm_save(self):
         if self.pose is None or _same_pose(self.saved_pose, self.pose):
@@ -151,6 +171,25 @@ class BodyEditor:
         choice = messagebox.askyesnocancel("全身摆姿", "分区图集尚未保存。要先另存 PNG 吗？",
                                           parent=self.win)
         return bool(self.save_texture(immediate=True)) if choice else choice is False
+
+    def _incoming_pose(self, path, loaded):
+        # Validate a candidate before asking about unsaved work. Saving to that
+        # very same path replaces the candidate we just read.
+        previous = self.saved_pose
+        if not self.confirm_save():
+            return None
+        if previous is not self.saved_pose and self.last_pose_save == Path(path).resolve():
+            return self.saved_pose.copy()
+        return loaded
+
+    def _incoming_texture(self, loaded):
+        previous = self.texture
+        if not self.confirm_texture():
+            return False, None
+        if (previous is not self.texture and loaded is not None and loaded.source is not None
+                and self.texture.source.resolve() == loaded.source.resolve()):
+            return True, self.texture
+        return True, loaded
 
     def can_close(self):
         if self.closed:
@@ -167,6 +206,8 @@ class BodyEditor:
         if not self.closed:
             if not force and not self.can_close():
                 return False
+            if destroy and not force:
+                return_focus(self.win)
             if self.motion_editor:
                 self.motion_editor.close(destroy, force=True)
             self.closed = True
@@ -400,6 +441,7 @@ class BodyEditor:
         if self.motion_editor:
             self.motion_editor.win.deiconify()
             self.motion_editor.win.lift()
+            self.motion_editor.canvas.focus_set()
             return
         try:
             from desktop.body_motion import MotionEditor
@@ -415,7 +457,7 @@ class BodyEditor:
                                  default, self.begin, lambda *a, **kw: None, self.notice)
         parameter.pack(fill="x", pady=(5, 0))
         self.parameters[name] = parameter
-        value.trace_add("write", lambda *_: self.change(name))
+        ui.watch(parameter, value, lambda *_: self.change(name))
 
     def begin(self):
         self._start_change = True
@@ -465,10 +507,11 @@ class BodyEditor:
         self.dirty = True
 
     def snapshot(self):
-        return self.pose.copy(), self.joint.current(), self.shape_id()
+        return self.pose.copy(), self.joint.current(), self.shape_id(), self.pose_origin
 
     def remember(self):
-        if not self.history or not _same_pose(self.history[-1][0], self.pose):
+        if (not self.history or self.history[-1][3] != self.pose_origin
+                or not _same_pose(self.history[-1][0], self.pose)):
             self.history.append(self.snapshot())
             del self.history[:-64]
         self.future.clear()
@@ -486,7 +529,7 @@ class BodyEditor:
         if not source:
             return
         destination.append(self.snapshot())
-        self.pose, joint, shape = source.pop()
+        self.pose, joint, shape, self.pose_origin = source.pop()
         self.joint.current(joint)
         self.select_shape(shape)
         self.sync()
@@ -510,6 +553,8 @@ class BodyEditor:
         ui.enabled(self.copy_joint, name.startswith(("left_", "right_")))
         self.loading = False
         self.refresh_history()
+        if self.motion_editor is not None:
+            self.motion_editor.refresh_transfer()
         self.update()
 
     def orbit_start(self, event):
@@ -602,8 +647,8 @@ class BodyEditor:
         path = filedialog.askopenfilename(parent=self.win, filetypes=[("Body 姿势", "*.json")])
         if path:
             try:
-                loaded = body.Pose.load(path, self.model)
-                if not self.confirm_save():
+                loaded = self._incoming_pose(path, body.Pose.load(path, self.model))
+                if loaded is None:
                     return
                 self.replace_pose(loaded)
                 self.notice("已打开 " + path)
@@ -612,6 +657,7 @@ class BodyEditor:
 
     def replace_pose(self, pose):
         self.pose = pose
+        self.pose_origin = None
         self.saved_pose = pose.copy()
         self.history.clear()
         self.future.clear()
@@ -629,10 +675,14 @@ class BodyEditor:
             # Edits can continue during disk I/O. Confirm against the current
             # pose after both example files have successfully loaded.
             self.commit_input()
-            if not self.confirm_save() or not self.confirm_texture():
+            pose = self._incoming_pose(folder / "Body-Pose.json", result[0])
+            if pose is None:
                 self.notice("已取消打开示例，保留当前姿势和贴图。")
                 return
-            pose, texture = result
+            accepted, texture = self._incoming_texture(result[1])
+            if not accepted:
+                self.notice("已取消打开示例，保留当前姿势和贴图。")
+                return
             self.skeleton.set(False)
             self.reset_view()
             self.joint.current(model.joint_names.index("left_elbow"))
@@ -661,7 +711,11 @@ class BodyEditor:
             if number is None:
                 return
             frame = number - 1
+        target, previous = self.pose, self.pose.expression.copy()
         def apply(result):
+            if self.pose is not target or not np.array_equal(self.pose.expression, previous):
+                self.notice("姿势或表情已切换，已忽略之前的表情导入。", True)
+                return
             index, expression = result
             if not np.array_equal(self.pose.expression, expression):
                 self.remember()
@@ -681,6 +735,7 @@ class BodyEditor:
                     raise ValueError("请使用 .json 扩展名保存姿势")
                 self.pose.save(path)
                 self.saved_pose = self.pose.copy()
+                self.last_pose_save = Path(path).resolve()
                 self.refresh_history()
                 self.notice("已保存 " + path)
                 return True
@@ -732,8 +787,9 @@ class BodyEditor:
             self.enqueue(lambda: body.ColorAtlas.load(path), self.load_checked, "正在载入颜色贴图…")
 
     def load_checked(self, texture):
-        if self.confirm_texture():
-            self.use_texture(texture)
+        accepted, texture = self._incoming_texture(texture)
+        if accepted:
+            self.use_texture(texture, self.tile_backup if texture is self.texture else None)
         else:
             self.notice("保留当前合成图集")
 

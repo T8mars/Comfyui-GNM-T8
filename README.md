@@ -1,15 +1,17 @@
-# GNM Studio 1.6.0 与 ComfyUI_GNM
+# GNM Studio 1.7.0 与 ComfyUI_GNM
 
 **By:T8star**　[下载正式版](https://github.com/T8mars/Comfyui-GNM-T8/releases/latest) · [模型与校验清单](https://huggingface.co/t8star/GNM-Comfy) · [中文指南](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/%E4%B8%AD%E6%96%87%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md) · [原生节点说明](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/ComfyUI_GNM/README.md)
 
 从参考照建立角色头型，从单人视频提取表情、视线和头姿。可在同一段表演上换头型、调整机位、输出控制图、网格和动画曲线。角色卡保存几何参数，头发、妆容、服装和照片纹理需要在下游工具处理。
 
-## 1.6.0 更新
+## 1.7.0 更新
 
-- **Studio 粉白界面**　白色面板、浅粉工作区、玫红主按钮和蓝色辅助标记。启动图标、时间线、逐帧质检、导出、更新窗口和图文手册已同步换色。界面配色不会改变导出的图片或三维材质。
-- **Comfy Registry**　发布者 `t8star`，节点包 ID 为 `gnm-t8`。16 个原生节点，8 套示例均写入节点包标识和版本。节点界面跟随 ComfyUI 宿主。
-- **模型共享**　完整离线版的 `models` 目录包含 `v4_0` 和 `opencv`。旧版用户直接更新程序即可，无需移动模型。修复了 Windows 上快速改写等长模型文件并还原修改时间时可能复用旧校验结果的问题。
-- **交互与精修**　修复按钮在不可用期间切换选中状态后颜色未恢复的问题。精修路由改为静态解析类型标注。单图与 5 帧视频分别精修 250 步，和 1.5.0 对照的 24 组数组逐字节一致。
+- **找回上次的编辑**　按 `Ctrl+Shift+S` 给工程快照命名。按 `Ctrl+P`，用快照名、素材名或角色搜索。切换工程时可先保存再继续，保存失败会停在当前工程。
+- **定位和撤销**　按 `Ctrl+G` 输入 `1:23.500` 或 `83.5` 秒。帧号框支持 `+10` 和 `-10`。换角色、清除角色也能撤销，撤回操作保留当前查看的图层。
+- **素材迁移**　只有跟踪结果时也能离线查看关键点。未做分析的快照会提示重新选原件。整组原名照片移到同一文件夹后，选择一张即可尝试按原顺序重连，内容通过校验后才会切换。
+- **导出检查**　单帧无效时可跳到最近的有效帧。动画 GLB 和 Live2D 标出选段内第一个无法补齐的缺口。修复了变帧率素材多次裁剪后的原片帧号和尾帧时长偏移。
+- **身体动作**　编辑某帧后又跳到别处，写回前可确认目标。深度偏移支持 Enter 确认、Esc 恢复，保存和导出会提醒尚未写入的值。
+- **原生节点**　修复同名替换后仍复用旧文件、模型报告过期和连线参数越界的问题。Comfy Registry 发布者 `t8star`，节点包 `gnm-t8`，保留 16 个节点与 8 套示例。桌面端沿用粉白主题。
 
 ![GNM Studio 粉白界面，左侧原画面与右侧三维白模分屏对照](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/gnm-studio.png)
 
@@ -101,7 +103,7 @@ gnm_local:
 
 ## 如何看验收结果
 
-本次测试记录见 [1.6.0 验收报告](https://github.com/T8mars/Comfyui-GNM-T8/releases/download/v1.6.0/GNM-Validation-zh-CN.md)。下方耗时、长片和外部软件结果来自此前的专项验收，未逐项重测的指标仅供参考。
+本次测试记录见 [1.7.0 验收报告](https://github.com/T8mars/Comfyui-GNM-T8/releases/download/v1.7.0/GNM-Validation-zh-CN.md)。下方耗时、长片和外部软件结果来自此前的专项验收，未逐项重测的指标仅供参考。
 
 交付目录的《性能及验收报告》列出版本对照、设备设置、运行时间和误差，也分别记录解压后的桌面自检、原生宿主测试和外部软件回读。桌面与节点可各自运行。节点包有 16 个节点和 8 套示例，不携带桌面运行环境、身体工具、Mitsuba 或 GNM 主模型。
 
@@ -122,9 +124,9 @@ py -3.12 -m venv work\venv
 在独立测试环境执行 `python -B -m unittest discover -s tests -v`。宿主对照测试的路径变量见 `tests/test_comfy_integration.py`。已准备兼容的 CUDA 设备时，可用 `GNM_TEST_CUDA=1` 启用加速回归。真实模型测试可设置 `GNM_TEST_MODELS` 指向模型根目录，`GNM_TEST_HEAD` 指向 `v4_0/shape/gnm_head.npz`。本机测速的命令行和窗口回归分别用 `GNM_TEST_DEVICE_BENCH=1` 与 `GNM_UI_BENCH=1`。桌面实机交互测试另设 `GNM_UI_FULL=1`。有兼容设备时可同时设 `GNM_UI_CUDA=1` 和 `GNM_UI_DEVICES=1`。精修缓存对照需 `GNM_TEST_JIT=1`，以 `GNM_TEST_TAKE` 指向 `examples/First-Take/original.npz`。请先将已校验的 `models\v4_0` 放在源码根目录，然后在干净的桌面环境、新的构建目录中执行以下脚本。
 
 ```powershell
-.\work\venv\Scripts\python.exe -B tools\portable.py --runtime --models --example --output work\build-1.6
-.\work\venv\Scripts\python.exe -B tools\build_update.py --build-dir work\build-1.6
-.\work\venv\Scripts\python.exe -B tools\package.py --build-dir work\build-1.6 --output work\build-1.6
+.\work\venv\Scripts\python.exe -B tools\portable.py --runtime --models --example --output work\build-1.7
+.\work\venv\Scripts\python.exe -B tools\build_update.py --build-dir work\build-1.7
+.\work\venv\Scripts\python.exe -B tools\package.py --build-dir work\build-1.7 --output work\build-1.7
 ```
 
 构建离线版前在 `models/v4_0` 准备清单中的 11 份文件，在 `models/opencv/yunet` 和 `models/opencv/body_assets` 准备 3 个辅助模型。`--models` 会校验这 14 个文件并按同样的目录结构复制。只构建程序版可使用 `tools/portable.py --only desktop --launcher --example` 指定新的 `--output`，再以相同的目录执行 `tools/build_update.py --build-dir`。复现含精渲和图文演示的完整版本时，在第一条打包指令中增加 `--render-runtime <已验证的 gnm_render 目录> --guide-dir <图文手册及视频所在目录>`，再按顺序运行其余两条指令。可直接复用完整离线包的 `runtime/gnm_render`。从锁定的离线输入生成精渲环境和执行完整性检查的方法见源码内的 tools/README.md。
@@ -145,7 +147,7 @@ $env:GIT_CONFIG_KEY_0 = "core.quotepath"
 $env:GIT_CONFIG_VALUE_0 = "false"
 comfy --skip-prompt --no-enable-telemetry node validate
 comfy --skip-prompt --no-enable-telemetry node pack
-python tools/verify_registry.py node.zip --tag v1.6.0
+python tools/verify_registry.py node.zip --tag v1.7.0
 ```
 
 正式 GitHub Release 触发 `.github/workflows/publish_action.yml`。工作流先核对标签与文件清单，再用 Comfy 官方 Action 提交。仅仓库管理员需要配置发布密钥。平台审核和 Manager 收录状态以 [Registry](https://registry.comfy.org/nodes/gnm-t8) 为准。

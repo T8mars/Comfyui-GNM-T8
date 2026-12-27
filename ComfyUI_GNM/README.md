@@ -1,10 +1,19 @@
-# ComfyUI_GNM 1.6.0 · 本地节点
+# ComfyUI_GNM 1.7.0 · 本地节点
 
 **By:T8star**　[节点下载与更新](https://github.com/T8mars/Comfyui-GNM-T8/releases/latest) · [模型与 SHA-256](https://huggingface.co/t8star/GNM-Comfy/tree/main) · [项目说明](https://github.com/T8mars/Comfyui-GNM-T8)
 
 用一张人物照片保存头型与表情，从视频提取表演，再把控制图、遮罩或网格交给 ComfyUI。节点直接使用宿主 Python。发布包里的 `gnmstudio` 包含本地计算代码，不需要启动桌面整合包、后台服务或浏览器。可与其他工具共用只读模型目录。
 
-1.6.0 保留 16 个节点、8 套示例和全部原有设备选项，默认仍为 auto。节点包不附模型权重或 Python 运行环境。升级前请保留旧目录及其中的 YuNet 文件，按下文迁移后重新启动宿主。将 Load Assets 的 report 接到 Preview Any 核对节点版本和权重状态。
+1.7.0 保留 16 个节点、8 套示例和全部原有设备选项，默认仍为 auto。节点包不附模型权重或 Python 运行环境。升级前请保留旧目录及其中的 YuNet 文件，按下文迁移后重新启动宿主。将 Load Assets 的 report 接到 Preview Any 核对节点版本和权重状态。
+
+## 1.7.0 工作流变化
+
+- **输入与缓存**　通过 PrimitiveString 连接 Load Take 的文件名时，未变更的文件可以复用。替换同名 NPZ、视频或已保存的文件后，再次排队会核查内容版本。直接叠加原生 VIDEO 时，请同步刷新源视频分支。来源过期时会给出提示。
+- **资产报告**　需要查看完整状态时，将 Load Assets 的 `report` 接到 Preview Any。补齐 YuNet 等文件后重新排队，报告会跟着更新。日常仅使用模型输出时仍按需加载。
+- **连线参数**　用 PrimitiveFloat 或 PrimitiveInt 控制倍率、平滑、超采样等参数时，也要遵守控件范围。错误提示会指出字段，请在上游节点改正后重试。
+- **时间轴**　保留连续裁剪后的原片帧号，统一旧参数末帧时长在报告、动画和 MP4 中的处理。经过实际补帧的参数会记录编辑标志。修正单镜头时请连接保留的原始分析结果。
+
+升级后仍可使用原工作流。请完整更新节点目录，包含配套的 `gnmstudio`。在另一个环境使用 Studio 时，两边各自读取模型，不需要互相启动。
 
 ## Manager 安装与更新
 
@@ -60,7 +69,7 @@ gnm_local:
 
 ### 离线迁移和主动下载
 
-- 共享桌面整合包时可直接指定 `GNM-Studio/models`。1.6 完整离线包在此集中存放全部模型。1.5 版保留启动程序和版本清单时，也能从原位置读取 YuNet，不需要复制或另开 Studio。
+- 共享桌面整合包时可直接指定 `GNM-Studio/models`。从 1.6 起，完整离线包在此集中存放全部模型。1.5 版保留启动程序和版本清单时，也能从原位置读取 YuNet，不需要复制或另开 Studio。
 - 旧节点或离线版 Studio 中的 `gnmstudio/yunet/face_detection_yunet_2023mar.onnx` 可直接复制到模型根目录下的 `opencv/yunet/`。也可将环境变量 `GNM_AUX_DIR` 指向旧包根目录、原 YuNet 文件夹或共享的 `opencv` 目录。保留原文件名。节点依次检查已选模型根目录、这个变量和随包旧目录。已校验的文件无需再次下载。
 - 以下命令在 Windows 便携版根目录运行。前两行指定解释器与路径。第三行仅检查基础模型。最后一行明确授权从 [模型镜像](https://huggingface.co/t8star/GNM-Comfy) 下载缺件，包含 YuNet。模型下载工具不要求启动宿主。可重复指定 `--models` 复用其他模型根目录，缺件只写入首个目录。
 

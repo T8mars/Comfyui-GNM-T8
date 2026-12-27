@@ -134,7 +134,7 @@ class _Editor:
         ui.enabled(self.unlink, self.catalog is not None)
         ui.enabled(self.calibrate_btn, bool(self.catalog and self.catalog.limits and count and not missing))
 
-    def rows(self, *, check_role=True):
+    def _raw_rows(self):
         raw = {key: {**{n: v.get() for n, v in row.items()}, "enabled": self.flags[key].get()}
                for key, row in self.fields.items()}
         # An unfinished edit must not block exporting the remaining channels
@@ -146,7 +146,10 @@ class _Editor:
                     live2d_mapping({key: row})
                 except ValueError:
                     raw[key] = {"enabled": False}
-        rows = live2d_mapping(raw)
+        return raw
+
+    def rows(self, *, check_role=True):
+        rows = live2d_mapping(self._raw_rows())
         if check_role and self.catalog:
             for key, row in rows.items():
                 if row.get("enabled", True) and self._mismatch(row["id"]):
@@ -161,8 +164,7 @@ class _Editor:
             return
         try:
             catalog = read_catalog(path)
-            current = self.rows(check_role=False) if any(f.get() for f in self.flags.values()) else None
-            new = match_catalog(catalog, current)
+            new = match_catalog(catalog, self._raw_rows())
         except (OSError, ValueError) as exc:
             messagebox.showerror("读取角色参数", str(exc), parent=self.pop)
             return

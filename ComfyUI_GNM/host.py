@@ -131,14 +131,18 @@ def temporary_video():
     target = staging.with_suffix("")
     try:
         yield staging, target
-        snapshot = cache.output_snapshot(staging)
+        if staging.is_symlink() or not staging.is_file():
+            raise ValueError("视频临时文件不可用。")
         interrupt()
         if os.name == "nt":
             staging.rename(target)  # Windows never replaces an existing target.
         else:
             # POSIX rename would replace an existing file or dangling link.
             os.link(staging, target)
-        cache.published(target, snapshot, "video")
+            staging.unlink()
+        # A rename on Windows and link-count changes on POSIX advance the
+        # file's change clock. Remember the final file, not the staging name.
+        cache.published(target, cache.output_snapshot(target), "video")
     finally:
         staging.unlink(missing_ok=True)
 
@@ -147,6 +151,9 @@ def take_file(source, file):
     import folder_paths
     if source not in ("output/GNM", "input"):
         raise ValueError("请选择 input 或 output/GNM 目录。")
+    if not isinstance(file, str) or not file.strip():
+        raise ValueError("请在 file 填写 NPZ 文件名或输出目录快捷名。")
+    file = file.strip()
     base = output_root() if source == "output/GNM" else Path(folder_paths.get_input_directory())
     if file in (LATEST, "@role", "@animation"):
         if source != "output/GNM":
@@ -161,7 +168,7 @@ def take_file(source, file):
                        LATEST: "尚未保存任何参数，请先运行示例 01 或 05。"}[file]
             raise FileNotFoundError(message + "也可选择 input 并填写 NPZ 相对路径。")
         return max(choices, key=lambda f: (f.stat().st_mtime_ns, f.parent.name))
-    path = _checked(base, file.strip())
+    path = _checked(base, file)
     if path.suffix.lower() != ".npz" or not path.is_file():
         raise FileNotFoundError(f"在 {source} 找不到指定的 .npz 角色卡或表演文件。")
     return path
@@ -193,7 +200,7 @@ def new_output(prefix: str, *, kind="take"):
     target = base / staging.name[1:]
     try:
         yield staging, f"GNM/{target.name}"
-        snapshot = cache.output_snapshot(staging)
+        snapshot = cache.output_snapshot(staging, check=interrupt)
         interrupt()
         if os.path.lexists(target):
             raise FileExistsError(target)

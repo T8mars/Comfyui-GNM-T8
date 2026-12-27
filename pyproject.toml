@@ -1,6 +1,6 @@
 [project]
 name = "gnm-t8"
-version = "1.6.0"
+version = "1.7.0"
 description = "16 native nodes for local GNM v4 head reconstruction, video performance tracking, retargeting, masks, mesh, OpenXR and Live2D export. Includes 8 workflows."
 requires-python = ">=3.12"
 license = { file = "NOTICE.md" }

@@ -1,6 +1,6 @@
 # 全身动作的离线组件
 
-1.6 完整离线包将两份 ONNX 权重保存在 `models/opencv/body_assets`，本目录保留许可和说明，公开源码与无模型包按需加载。两个文件与 Google GNM v4 的 Body 形状模型分开加载。它们只用于桌面端「身体摆姿 → 视频动作」中的单人关键点分析。程序先核对内置 SHA-256，再用 OpenCV DNN 在本机 CPU 上推理。分析过程只读取本机文件。
+从 1.6 起，完整离线包将两份 ONNX 权重保存在 `models/opencv/body_assets`，本目录保留许可和说明，公开源码与无模型包按需加载。两个文件与 Google GNM v4 的 Body 形状模型分开加载。它们只用于桌面端「身体摆姿 → 视频动作」中的单人关键点分析。程序先核对内置 SHA-256，再用 OpenCV DNN 在本机 CPU 上推理。分析过程只读取本机文件。
 
 原始文件来自 [OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models) 的 MediaPipe Pose 转换模型，分发时保持原文件内容。两份模型采用 [Apache License 2.0](LICENSE)。模型卡可查看 [人物检测](https://huggingface.co/opencv/person_detection_mediapipe) 和 [姿态估计](https://huggingface.co/opencv/pose_estimation_mediapipe)。顾及英文、空格、中文路径的兼容性，程序直接将经过校验的字节交给推理器。
 

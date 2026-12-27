@@ -117,7 +117,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "auto",
@@ -196,7 +196,7 @@
       "properties": {
         "Node name for S&R": "GNMAnalyzeVideo",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         8,
@@ -249,7 +249,7 @@
       "properties": {
         "Node name for S&R": "GNMSaveTake",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "animation_source",
@@ -304,7 +304,7 @@
       "properties": {
         "Node name for S&R": "GNMSaveAnimatedGLB",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "animation",
@@ -368,7 +368,7 @@
       "properties": {
         "Node name for S&R": "GNMExpressionCurves",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "0",
@@ -419,7 +419,7 @@
       "properties": {
         "Node name for S&R": "GNMSaveLive2D",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "live2d",

@@ -57,11 +57,12 @@ class ShutdownState(unittest.TestCase):
         s = self.s
         s.has_unsaved = True
         body = s.body_editor = SimpleNamespace(win=Mock(), close=Mock(return_value=False))
-        s.close()
-        self.assertFalse(s.closing)
-        body.close.assert_not_called()
-        self.ask.return_value = True
-        s.close()
+        with patch.object(app.messagebox, "askyesnocancel", side_effect=[None, False]) as choices:
+            s.close()
+            self.assertFalse(s.closing)
+            body.close.assert_not_called()
+            s.close()
+        self.assertEqual(choices.call_count, 2)
         body.close.assert_called_once()
         self.assertFalse(s.closing)
         s.root.destroy.assert_not_called()

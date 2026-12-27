@@ -6,6 +6,7 @@ import json
 import math
 import os
 import queue
+import re
 import shutil
 import subprocess
 import tempfile
@@ -24,6 +25,7 @@ from PIL import Image, ImageOps
 from scipy.spatial.transform import Rotation, Slerp
 
 from gnmstudio.assets import signature as file_signature
+from gnmstudio.takes import recorded_last_duration
 from gnmstudio.live_profile import LIVE2D, live2d_mapping
 from desktop import quality
 from desktop import render_queue
@@ -56,6 +58,8 @@ DEVICES = {"自动": "auto", "仅 CPU": "cpu", "CUDA · 精确预测": "cuda", "
            "CUDA · 基础 FP32": "cuda_base"}
 QUALITIES = {"小模型 · 快速": "fast", "大模型 · 精细": "quality", "大模型复核": "review"}
 ALEMBIC = "Alembic ABC"
+SINGLE_FRAME = ("当前帧 PNG", "透明 PNG", "静态网格 GLB", "静态网格 OBJ", "角色多视角", "三机位九宫格")
+MAX_RENDER_PIXELS = 64_000_000
 
 
 class Cancelled(Exception):
@@ -485,12 +489,27 @@ class Selection:
         return frame
 
 
+SNAPSHOT_TITLE_LIMIT = 48
+
+
+def snapshot_title(value):
+    """Preserve printable punctuation for the editor. Never use the title as a path."""
+    value = value.strip()
+    return "".join(c if c.isprintable() and c not in '/\\:*?"<>|' else "_"
+                   for c in value[:SNAPSHOT_TITLE_LIMIT]).strip()
+
+
+def snapshot_slug(name):
+    """The same safe, bounded directory prefix is used for preview and publishing."""
+    return "".join(c if c.isalnum() or c in "_- " else "_" for c in name[:SNAPSHOT_TITLE_LIMIT]).strip()
+
+
 @contextmanager
 def publish(directory, name):
     """Keep incomplete files private. Each successful run gets a fresh folder."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    name = "".join(c if c.isalnum() or c in "_- " else "_" for c in name)[:48].strip() or "GNM"
+    name = snapshot_slug(name) or "GNM"
     with tempfile.TemporaryDirectory(dir=directory, prefix=".gnm-") as scratch:
         temp = Path(scratch) / "content"
         temp.mkdir()
@@ -583,6 +602,30 @@ def save_project(directory, name, media, take, card, state, api, original=None, 
     return final / "scene.json"
 
 
+def relink_paths(files, reference):
+    """Expand a single selection only when the saved ordered photo digest can verify it."""
+    if reference is None or len(files) != 1:
+        return files
+    paths, saved = reference
+    if (len(paths) < 2 or not isinstance(saved, dict) or saved.get("video")
+            or not saved.get("photo_order_sha256")):
+        return files
+    chosen = Path(files[0])
+    missing = [i for i, path in enumerate(paths) if not path.is_file()]
+    if len(missing) == 1:
+        return [chosen if i == missing[0] else p for i, p in enumerate(paths)]
+    # Multiple original folders can be gathered in one place. Only infer
+    # an order when the original basenames identify the source files.
+    originals = {}
+    for path in paths:
+        key = path.name.casefold()
+        if originals.setdefault(key, path) != path:
+            raise ValueError(f"原目录中有同名照片，请按原顺序选择全部 {len(paths)} 张照片")
+    if chosen.name.casefold() in originals:
+        return [chosen.parent / p.name for p in paths]
+    raise ValueError(f"请选择原顺序的全部 {len(paths)} 张照片，或在整体迁移后的目录中选择一张原名照片")
+
+
 def open_project(path, api, progress=None, *, allow_offline=False):
     path = Path(path)
     if path.stat().st_size > 64*1024**2:
@@ -669,8 +712,7 @@ def open_project(path, api, progress=None, *, allow_offline=False):
         except BaseException as error:
             if media is not None:
                 media.close()
-            if (not allow_offline or (take is None and track is None)
-                    or not isinstance(error, (OSError, ValueError))):
+            if not allow_offline or not isinstance(error, (OSError, ValueError)):
                 raise
             state["_offline"] = (paths, recorded)
             state["_source_error"] = str(error)
@@ -692,11 +734,36 @@ def frame_seconds(item, i):
     """Time of frame i, allowing an exclusive end at len(item)."""
     if i < len(item):
         return float(item.times[i])
-    meta = item.meta if hasattr(item, "meta") else item.source
-    duration = meta.get("source_last_duration_seconds")
-    if type(duration) not in (float, int) or not np.isfinite(duration) or duration <= 0.:
-        duration = 1. / item.fps
-    return float(item.times[-1]) + duration
+    return float(item.times[-1]) + (recorded_last_duration(item) or 1. / item.fps)
+
+
+def clock_frame(text, floor, last, seconds_at):
+    """Locate the displayed frame on a CFR or VFR clock, without decoding or allocating a timeline."""
+    value = text.strip().translate(str.maketrans("：．，,", ":..."))
+    if len(value) > 24 or not re.fullmatch(r"(?:\d+:){0,2}\d+(?:\.\d{1,3})?", value):
+        raise ValueError("请输入秒数或 分:秒.毫秒，例如 1:23.500")
+    fields = value.split(":")
+    whole, _, fraction = fields[-1].partition(".")
+    if len(fields) > 1 and (int(whole) >= 60 or len(fields) == 3 and int(fields[1]) >= 60):
+        raise ValueError("冒号后的分、秒应在 0 到 59 之间")
+    seconds = int(whole)
+    if len(fields) > 1:
+        seconds += int(fields[-2]) * 60
+    if len(fields) == 3:
+        seconds += int(fields[0]) * 3600
+    target_ms = seconds * 1000 + int(fraction.ljust(3, "0"))
+    if floor > last or target_ms < round(seconds_at(floor) * 1000) or target_ms >= round(seconds_at(last + 1) * 1000):
+        raise ValueError("时间超出当前素材范围，请检查起始时间和片尾")
+    # Use the same rounding as the clock, so a time copied from a 29.97 fps
+    # or variable-rate frame selects that frame, not the preceding one.
+    lo, hi = floor, last + 1
+    while lo + 1 < hi:
+        mid = (lo + hi) // 2
+        if round(seconds_at(mid) * 1000) <= target_ms:
+            lo = mid
+        else:
+            hi = mid
+    return lo
 
 
 @lru_cache(maxsize=32)
@@ -745,7 +812,7 @@ def render(engine, take, i, state, image=None, bounds=None, camera=None, preview
     width, height = max(1, round(width * scale)), max(1, round(height * scale))
     angle = np.deg2rad(state["light"])
     ss = 2 if state["supersample"] and not preview else 1
-    if width * height * ss * ss > 64_000_000:
+    if width * height * ss * ss > MAX_RENDER_PIXELS:
         raise ValueError("渲染画幅过大，请降低输出分辨率或关闭超采样")
     return engine.render(take, index=i, mode=VIEWS[state["view"]], image=image,
                          width=width, height=height, region=REGIONS[state["region"]],
@@ -1020,8 +1087,7 @@ class Export:
     def run(self, progress):
         if self.fmt not in (*FORMATS, ALEMBIC, *quality.MODES):
             raise ValueError("未知的导出格式，请重新选择")
-        single = self.fmt in (quality.STILL, "当前帧 PNG", "透明 PNG", "静态网格 GLB", "静态网格 OBJ",
-                              "角色多视角", "三机位九宫格")
+        single = self.fmt == quality.STILL or self.fmt in SINGLE_FRAME
         if single and not 0 <= self.current < len(self.take):
             raise ValueError("当前帧不在已分析范围内")
         if single and not self.take.valid[self.current]:

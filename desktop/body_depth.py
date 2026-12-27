@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageTk
 
 from desktop import components as ui
+from desktop.body import return_focus
 
 
 MODES = {"自动估计与补偿": "auto", "关闭尺度推算": "fixed"}
@@ -21,6 +22,7 @@ LABELS = ("观测", "补间", "保持", "缺失")
 class DepthChange:
     frame: int
     restore: dict[int, float | None]
+    had_base: bool = True
 
 
 def lens_value(text):
@@ -102,16 +104,19 @@ class Inspector:
         win.geometry(f"{w}x{h}")
         win.minsize(min(w, size(580)), min(h, size(422)))
         win.protocol("WM_DELETE_WINDOW", self.close)
-        win.bind("<Escape>", lambda e: self.close())
+        win.bind("<Escape>", self._escape)
         win.bind("<Destroy>", lambda e: self._detach() if e.widget == win else None)
         win.bind("<Control-z>", lambda e: self._key(editor.undo))
         win.bind("<Control-y>", lambda e: self._key(editor.redo))
+        win.bind("<Control-Shift-Z>", lambda e: self._key(editor.redo))
         win.bind("<Control-s>", lambda e: self._key(editor.save))
+        win.bind("<Control-e>", lambda e: self._key(editor.export))
         for key, delta in (("<Left>", -1), ("<Right>", 1)):
             win.bind(key, lambda e, n=delta: None if e.widget == self.entry else
                      self._key(lambda: editor.step(n)))
         self.chart = self.pixels = self.shown = None
         self.offset = tk.StringVar(win)
+        self._confirmed = ""
         self.buttons = []
         pad = size(16)
 
@@ -186,6 +191,7 @@ class Inspector:
                 label.grid(row=right, column=col, padx=1, pady=1, sticky="ew")
                 self.cells[index] = (label, side + name)
                 ui.tooltip(label, lambda k=index: f"原始模型置信度 {self.m.points[self.editor.frame, k, 2]:.0%}")
+        ui.watch(self.entry, self.offset, self._typing)
         self.refresh()
 
     def camera_text(self):
@@ -208,8 +214,47 @@ class Inspector:
         self.chart = None
         self.m = None
 
+    @property
+    def pending(self):
+        return self.shown is not None and self.offset.get().strip() != self._confirmed
+
+    def _typing(self, *_):
+        if self.pending:
+            self.editor.pause()
+            self.note.configure(text="偏移尚未写入。按 Enter 设为关键帧，或按 Esc 恢复原值。", fg=ui.WARN)
+        elif self.shown is not None:
+            self._note()
+
+    def _escape(self, _event):
+        if self.pending:
+            self.offset.set(self._confirmed)
+        else:
+            self.close()
+        return "break"
+
+    def confirm_input(self):
+        if not self.pending:
+            return True
+        if self.editor.operation is not None:
+            return False
+        choice = messagebox.askyesnocancel(
+            "深度偏移尚未写入", f"把第 {self.shown+1:,} 帧输入的偏移设为关键帧吗？\n\n"
+            "「是」写入后继续。\n「否」放弃输入，保留原值。\n「取消」返回编辑。",
+            default="cancel", parent=self.win)
+        if choice is None:
+            self.entry.focus_set()
+            return False
+        if choice:
+            return self.set_pin()
+        self.offset.set(self._confirmed)
+        return True
+
     def close(self):
         if self.win.winfo_exists():
+            if not self.editor.closed:
+                if not self.confirm_input():
+                    return
+                return_focus(self.win, self.editor.canvas)
             self.win.destroy()
         self._detach()
 
@@ -227,20 +272,25 @@ class Inspector:
 
     def set_pin(self):
         if self.editor.operation is not None:
-            return
+            return False
         try:
             cm = float(self.offset.get())
             self.editor.change_depth({self.editor.frame: cm / 100.})
         except ValueError:
             self._error("请输入有效的偏移量，单位为厘米，范围为 −10,000 至 +10,000。")
-            return
+            self.entry.focus_set()
+            return False
+        # Re-entering the same value in a different format creates no undo step.
+        self.offset.set(self._confirmed)
         self.refresh()
+        return True
 
     def remove_pin(self):
-        self.editor.change_depth({self.editor.frame: None})
+        if self.editor.depth_ready():
+            self.editor.change_depth({self.editor.frame: None})
 
     def reset_shot(self):
-        if self.editor.operation is not None:
+        if self.editor.operation is not None or not self.editor.depth_ready():
             return
         m, i = self.m, self.editor.frame
         values = {k: None for k in m.depth_keys if m.shots[k] == m.shots[i]}
@@ -295,15 +345,11 @@ class Inspector:
         key = i in m.depth_keys
         self.pins.configure(text=("◆ 当前已设   ·   " if key else "") + f"共 {len(m.depth_keys)} 个关键帧")
         if self.shown != i or redraw:
-            self.offset.set(format(m.depth_keys[i] * 100., ".10g") if key else f"{final-base:.3f}")
-        self.shown = i
-        if m.locked[i] and abs(final - base) > .0001:
-            self.note.configure(text="深度偏移会移动整个人物，包括原本锁定的脚。请从侧面检查脚底接触。", fg=ui.WARN)
-        elif assumed:
-            self.note.configure(text="纯色背景按原地动作估算变焦。人物滑行或机位前后移动时，请关闭自动稳脚重算。", fg=ui.WARN)
-        else:
-            self.note.configure(text="正值靠近相机，负值远离。偏移按本镜时间插值，未设点的镜头首尾回到原始值。",
-                                fg=ui.MUTED)
+            self._confirmed = format(m.depth_keys[i] * 100., ".10g") if key else f"{final-base:.3f}"
+            self.shown = i
+            self.offset.set(self._confirmed)
+        elif not self.pending:
+            self._note()
         for k, (label, name) in self.cells.items():
             if m.joint_source is None:
                 label.configure(text=f"{name}  未记录", fg=ui.MUTED)
@@ -312,6 +358,16 @@ class Inspector:
                 label.configure(text=f"{name}  {LABELS[state]}", fg=COLORS[state])
         self.controls()
         self.cursor()
+
+    def _note(self):
+        m, i = self.m, self.shown
+        if m.locked[i] and abs(float(m.translation[i, 2]) - float(baseline(m)[i])) > 1.e-6:
+            self.note.configure(text="深度偏移会移动整个人物，包括原本锁定的脚。请从侧面检查脚底接触。", fg=ui.WARN)
+        elif m.stance_zoom is not None and m.stance_zoom[i]:
+            self.note.configure(text="纯色背景按原地动作估算变焦。人物滑行或机位前后移动时，请关闭自动稳脚重算。", fg=ui.WARN)
+        else:
+            self.note.configure(text="正值靠近相机，负值远离。偏移按本镜时间插值，未设点的镜头首尾回到原始值。",
+                                fg=ui.MUTED)
 
     def cursor(self):
         if self.pixels is not None:

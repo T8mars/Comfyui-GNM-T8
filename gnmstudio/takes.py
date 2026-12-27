@@ -5,9 +5,40 @@ from dataclasses import dataclass, fields, field
 from pathlib import Path
 from contextlib import contextmanager, nullcontext
 from functools import lru_cache
-from numbers import Integral
+from numbers import Integral, Real
 import numpy as np
 from scipy.spatial.transform import Rotation, Slerp
+
+
+# Only public video provenance belongs in a portable Take. In particular,
+# studio_track is a cache key for a particular session and selection.
+_VIDEO_SOURCE=('source_start_seconds','source_first_frame','source_last_time_seconds',
+               'source_last_duration_seconds','max_cfr_error_seconds','source_sample_sha256',
+               'source_content_sha256','source_display_mirrored','source_decode','source_crop_xywh')
+
+
+def recorded_last_duration(item, *, strict=False):
+    """Return a recorded hold for this exact last PTS, or None for a stale tail."""
+    info=getattr(item,'meta',None)
+    if info is None:
+        info=getattr(item,'source',{})
+    if 'source_last_duration_seconds' not in info:
+        return None
+    end=info.get('source_last_time_seconds',item.times[-1])
+    if not isinstance(end,Real) or isinstance(end,(bool,np.bool_)) or end!=item.times[-1]:
+        return None
+    value=info['source_last_duration_seconds']
+    if isinstance(value,Real) and not isinstance(value,(bool,np.bool_)):
+        try:
+            duration=float(value)
+        except OverflowError:
+            pass
+        else:
+            if math.isfinite(duration) and duration>0:
+                return duration
+    if strict:
+        raise ValueError('末帧持续时间必须为正的有限秒数')
+    return None
 
 
 def parse_cuts(value, n):
@@ -88,7 +119,16 @@ class Take(Track):
         first,last,_=slice(start,stop).indices(len(self))
         if first or last!=len(self):
             _slice_history(obj,first,last)
-        if any(k in self.meta for k in ('source_first_frame','source_last_time_seconds','source_last_duration_seconds')):
+            obj.source.pop('studio_track',None)
+        bound=any(k in self.meta for k in ('source_first_frame','source_last_time_seconds','source_last_duration_seconds'))
+        # Old VFR projects may contain only the presentation times. The full
+        # track still knows the ordinal and the next PTS of a trimmed tail.
+        # Leave legacy nominal-rate projects unbound, as before.
+        if not bound and self.mode=='video' and (first or last!=len(self)):
+            bound=(self.first_frame+first!=obj.first_frame or
+                   last<len(self) and not math.isclose(float(self.times[last]-self.times[last-1]),
+                                                       1/self.fps,rel_tol=1e-7,abs_tol=1e-10))
+        if bound:
             obj.meta['source_first_frame']=self.first_frame+first
             if last<len(self):
                 duration=float(self.times[last]-self.times[last-1])
@@ -98,6 +138,12 @@ class Take(Track):
                     obj.meta['source_last_duration_seconds']=duration
             relative=obj.times-obj.times[0]
             obj.meta['max_cfr_error_seconds']=float(np.max(np.abs(relative-np.arange(len(obj))/obj.fps)))
+            if any(key in obj.source for key in _VIDEO_SOURCE):
+                for key in _VIDEO_SOURCE:
+                    if key in obj.meta:
+                        obj.source[key]=copy.deepcopy(obj.meta[key])
+                    else:
+                        obj.source.pop(key,None)
         return obj
 
 def segment_steps(row,steps):
@@ -166,6 +212,11 @@ def initialize(track,K):
             if key in track.meta: result.source[key]=copy.deepcopy(track.meta[key])
     for key in ('glr','landmark_indices','tracking','tracking_acceleration','glr_review','cut_frames'):
         if key in result.source: result.meta[key]=result.source[key]
+    if track.mode=='video':
+        info=track.meta if isinstance(track,Take) else track.source
+        for key in _VIDEO_SOURCE:
+            if key in info:
+                result.meta[key]=copy.deepcopy(info[key])
     return result
 
 def repeat_template(take,frames=30,fps=30.):
@@ -186,10 +237,8 @@ def repeat_template(take,frames=30,fps=30.):
     out.interpolated.fill(False)
     out.source={}
     out.meta=copy.deepcopy(take.meta)
-    for key in ('source_start_seconds','source_first_frame','source_last_time_seconds',
-                'source_last_duration_seconds','max_cfr_error_seconds','source_sample_sha256',
-                'source_content_sha256','source_display_mirrored','source_decode','source_crop_xywh',
-                'glr_review','tracking_acceleration','shot_repairs','initial_analysis','refinement','cut_frames'):
+    for key in (*_VIDEO_SOURCE,'hold_analysis','glr_review','tracking_acceleration','shot_repairs',
+                'initial_analysis','refinement','cut_frames'):
         out.meta.pop(key,None)
     out.meta.update(edited=True,generated_timeline=True)
     return out
@@ -334,8 +383,56 @@ def load_take(path):
     validate(t)
     return t
 
+
+def _check_curve_rows(curves, csv_output):
+    """Never let a shortened channel array silently truncate an existing export."""
+    if not isinstance(curves,dict):
+        raise ValueError('曲线数据格式无效')
+    if csv_output and any(k not in curves for k in ('values','names','times','fps','valid','rotations','translation')):
+        raise ValueError('CSV 曲线缺少必要的通道、帧或姿态数据')
+    # Older JSON summaries can carry timing only. Every supplied frame field
+    # still has to agree, including optional shot, interpolation and ID arrays.
+    layouts={'valid':((),),'times':((),),'frames':((),),'shots':((),),'interpolated':((),),
+             'rotations':((4,3),(12,)),'translation':((3,),)}
+    if 'values' in curves or 'names' in curves:
+        names=curves.get('names')
+        if (not isinstance(names,(list,tuple,np.ndarray)) or
+                isinstance(names,np.ndarray) and names.ndim!=1 or not len(names) or
+                any(not isinstance(x,str) or not x for x in names) or len(set(names))!=len(names)
+                or 'values' not in curves):
+            raise ValueError('曲线通道名称为空、重复或缺少通道数据')
+        layouts['values']=((len(names),),)
+    n=None
+    for key, shapes in layouts.items():
+        if key not in curves:
+            continue
+        data=curves[key]
+        if data is None and key in ('interpolated','frames','shots'):
+            continue
+        if not isinstance(data,(tuple,list,np.ndarray)) or isinstance(data,np.ndarray) and not data.ndim:
+            raise ValueError('曲线字段需要逐帧数据：'+key)
+        if n is None:
+            n=len(data)
+        if not n or len(data)!=n:
+            raise ValueError('曲线帧数不一致：'+key)
+        for start in range(0,n,1024):
+            block=np.asarray(data[start:start+1024])
+            if (block.shape[1:] not in shapes or block.dtype.kind not in 'biuf' or
+                    not np.isfinite(block).all()):
+                raise ValueError('曲线数据维度或数值无效：'+key)
+            if key in ('valid','interpolated') and not np.all((block==0)|(block==1)):
+                raise ValueError('曲线状态值必须为 0 或 1：'+key)
+    if n is None:
+        raise ValueError('曲线没有可保存的逐帧数据')
+    if 'fps' in curves:
+        fps=curves['fps']
+        if (not isinstance(fps,Real) or isinstance(fps,(bool,np.bool_)) or not 0<fps<math.inf):
+            raise ValueError('曲线帧率无效')
+
+
 def save_curves(path,curves):
     suffix=Path(path).suffix.lower()
+    _check_curve_rows(curves,suffix=='.csv')
     with atomic(path) as p:
         if suffix=='.json':
             p.write_text(json.dumps(curves,ensure_ascii=False,allow_nan=False,indent=1),'utf8')
@@ -409,6 +506,7 @@ def _fill(t,gap):
         t.sigmas[idx]=0
         t.interpolated[idx]=True
         t.valid[idx]=True
+        t.meta['edited']=True
 
 def _filter(t,radius):
     """Apply the same Gaussian and chordal rotation means in bounded windows."""

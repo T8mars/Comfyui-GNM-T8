@@ -37,7 +37,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "auto",
@@ -86,7 +86,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadTake",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         "output/GNM",
@@ -139,7 +139,7 @@
       "properties": {
         "Node name for S&R": "GNMToMesh",
         "cnr_id": "gnm-t8",
-        "ver": "1.6.0"
+        "ver": "1.7.0"
       },
       "widgets_values": [
         -1,

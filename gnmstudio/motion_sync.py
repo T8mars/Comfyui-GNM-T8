@@ -11,7 +11,7 @@ import tempfile
 
 import numpy as np
 
-from .animation import _decimal, _motion_header, _shot_ids
+from .animation import _decimal, _motion_header, _motion_labels, _shot_ids
 
 _MAX_WINDOW = 4096
 _MAX_GUARD = .001  # seconds per endpoint
@@ -64,7 +64,7 @@ def _source(folder, parts, times, step):
             raise ValueError("Live2D 分段的参数 ID 不一致")
         keys = np.array(channels[0]["Segments"][::3])
         local = times[left:right+1] - times[left]
-        expected = np.array([float(_decimal(t)) for t in local])
+        expected = np.asarray(_motion_labels(local), dtype=float)
         indexes = np.searchsorted(keys, expected)
         if indexes[-1] >= len(keys) or not np.array_equal(keys[indexes], expected):
             raise ValueError("Live2D 分段缺失原始帧")
@@ -106,7 +106,7 @@ def _emit(path, names, values, times, cut, fps, guards, step):
         out.write('],"UserData":[]}\n')
 
 
-def write_sync(folder, parts, times, shots, fps, first_frame, progress=None):
+def write_sync(folder, parts, times, shots, fps, first_frame, progress=None, *, source_folder=None):
     """Append a JSON-only fallback within an unpublished export transaction."""
     n = len(times)-1
     cuts = np.zeros(n, dtype=bool)
@@ -125,7 +125,8 @@ def write_sync(folder, parts, times, shots, fps, first_frame, progress=None):
         # Unusual sub-50us events or an isolated interval longer than the
         # precision window must not prevent standard export.
         return {"status": "unsupported_timing", "segments": 0}
-    names, values = _source(folder/"performance_segments", parts, times, step)
+    source = Path(folder)/"performance_segments" if source_folder is None else Path(source_folder)
+    names, values = _source(source, parts, times, step)
     total = 0
     rows = []
     with tempfile.TemporaryDirectory(dir=folder, prefix=".gnm-sync-") as tmp:

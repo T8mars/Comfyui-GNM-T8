@@ -4,7 +4,7 @@ Inputs to --screens are 1920x1080 window captures and the two smaller
 13-photos and 14-shots dialog captures. --body is the clothed
 Body example. --node is the 15 second depth video from 05 with First-Take.
 --dual, --before and --after optionally show the two solved tracks from 06.
-For 1.6, add --quality and --node-output. Use 16-review, 17-quality and
+For 1.7, add --quality and --node-output. Use 16-review, 17-quality and
 19-gesture captures along with the existing screenshots. Use only reviewed
 images of the example, with no system paths or personal media.
 """
@@ -95,7 +95,7 @@ def opening(e,template):
     im=canvas()
     badge=Image.open(ROOT/'desktop/gnm.ico').convert('RGBA').resize((94,94),Image.Resampling.LANCZOS)
     im.paste(badge,(112,190),badge)
-    label(im,236,235,'1.6.0    /    WINDOWS   x64     ·     By:T8star',28,ACCENT,True)
+    label(im,236,235,'1.7.0    /    WINDOWS   x64     ·     By:T8star',28,ACCENT,True)
     label(im,105,412,'GNM Studio',106,TEXT,True)
     label(im,116,551,'从人像到三维表演',55,TEXT,True)
     label(im,118,671,'重建头型    /    编辑动作    /    导出动画',30,SOFT)
@@ -432,8 +432,20 @@ def resume_scene(folder):
     yield from still(im,1)
 
 
-def updates_scene(screens):
-    im=chapter(12,'更新程序与查看资源','F1   /   软件更新')
+def projects_scene(screens):
+    im = chapter(12, '为每次调整保留快照', 'Ctrl + Shift + S   /   Ctrl + P')
+    with Image.open(screens/'30-named.png') as src:
+        paste(im, src.convert("RGB"), (94, 275, 704, 338), 14, BG)
+    label(im, 114, 710, '命名保存    Ctrl + Shift + S', 34, ACCENT, True)
+    label(im, 114, 782, '给当前机位命名，保留已有版本。', 31, TEXT)
+    label(im, 114, 846, '按 Ctrl + P 搜索快照，双击重开。', 31, TEXT)
+    with Image.open(screens/'29-projects.png') as src:
+        paste(im, src.convert("RGB"), (882, 195, 953, 780), 14, BG)
+    yield from still(im, 6)
+
+
+def updates_scene(screens, number=12):
+    im=chapter(number,'更新程序与查看资源','F1   /   软件更新')
     for x,filename in ((83,'26-update.png'),(987,'27-t8star.png')):
         with Image.open(screens/filename) as src:
             paste(im,src.convert("RGB"),(x,185,850,704),14,BG)
@@ -485,8 +497,11 @@ def scenes(args,e):
         yield '继续编辑',resume_scene(args.node_output)
     if args.details:
         yield '核验精度',screen(window('23-check'),'检查 Tensor Core 结果','在模型与设置中选核验档，再点本机测速','11',5)
+    if args.projects:
+        yield '时间跳转',screen(window('28-time'),'直接定位到切镜处','按 Ctrl + G 输入 00:10.000，跳到示例第 101 帧','12',4)
+        yield '工程快照',projects_scene(args.screens)
     if args.updates:
-        yield '更新与资源',updates_scene(args.screens)
+        yield '更新与资源',updates_scene(args.screens, 13 if args.projects else 12)
     yield '片尾',closing()
 
 def run(args):
@@ -523,7 +538,7 @@ def run(args):
                     assert (frame.width,frame.height)==(W,H)
                     assert abs(float(frame.pts*frame.time_base)-n/FPS)<.0001
                     n+=1
-                expected=(84 if args.dual else 79)+(19 if args.quality else 0)+(5 if args.node_output else 0)+(15 if args.details else 0)+(6 if args.updates else 0)
+                expected=(84 if args.dual else 79)+(19 if args.quality else 0)+(5 if args.node_output else 0)+(15 if args.details else 0)+(6 if args.updates else 0)+(10 if args.projects else 0)
                 assert n==count==expected*FPS,(n,count,expected)
             path.rename(out)
             print(out,count,out.stat().st_size)
@@ -539,6 +554,7 @@ if __name__=='__main__':
     parser.add_argument('--quality',type=Path,help='benchmark_quality.py output, enables desktop rendering scenes')
     parser.add_argument('--node-output',type=Path,help='isolated GNM output of unmodified 07 and 08')
     parser.add_argument('--details',action='store_true',help='Add the camera, occlusion and precision checks')
+    parser.add_argument('--projects',action='store_true',help='Add the 28-time, 29-projects and 30-named captures')
     parser.add_argument('--updates',action='store_true',help='Add 26-update and 27-t8star dialogs')
     options=parser.parse_args()
     if options.details and not options.quality:

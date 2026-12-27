@@ -102,6 +102,13 @@ def create(screens,body,guide,out):
         blocks.append(md.render(parts[index+1]))
         if word in figures:
             blocks.append(figure(*figures[word]))
+        if word=='找回工程和素材' and (screens/'29-projects.png').is_file():
+            blocks.extend(['<div class="pair">',
+                figure(screens/'30-named.png','按 Ctrl+Shift+S 输入名称。预览文字显示磁盘目录名。'),
+                figure(screens/'29-projects.png','在快照中搜索“对白”。列表中的每一行都是一个独立版本。'),
+                '</div>'])
+        if word=='精确跳到某一帧' and (screens/'28-time.png').is_file():
+            blocks.append(figure(screens/'28-time.png','示例的 00:10.000 对应第 101 帧。时间线的蓝线表示切镜。'))
         if word=='软件更新与回退' and (screens/'26-update.png').is_file():
             blocks.extend(['<div class="pair">',
                 figure(screens/'26-update.png','更新默认手动检查。选择自动下载后，保存并退出，下次启动安装。'),
@@ -129,7 +136,7 @@ def create(screens,body,guide,out):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
 <title>{escape(title[2:])}</title><style>{CSS}</style></head>
-<body id="top"><header><nav><strong>GNM <b>STUDIO 1.6　·　By:T8star</b></strong>
+<body id="top"><header><nav><strong>GNM <b>STUDIO 1.7　·　By:T8star</b></strong>
 <div><a href="#{anchors['ComfyUI 节点']}">ComfyUI 节点</a><a href="#{anchors['常见问题']}">常见问题</a><a href="./GNM-Demo.mp4">观看演示</a></div>
 </nav></header><main>
 <aside aria-label="目录"><p>操作指南</p>{''.join(links)}</aside>

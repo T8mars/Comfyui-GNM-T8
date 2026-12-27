@@ -295,6 +295,15 @@ def combo(parent, var, choices, callback=None, width=12):
     return box
 
 
+def watch(owner, variable, callback):
+    """A Tcl variable can outlive the widget and keep its entire window alive."""
+    token = variable.trace_add("write", callback)
+    def release(event):
+        if event.widget is owner:
+            variable.trace_remove("write", token)
+    owner.bind("<Destroy>", release, add="+")
+
+
 def entry(parent, var, width=9):
     return tk.Entry(parent, textvariable=var, width=width, font=(FONT, 9), relief="flat",
                     background=SOFT, foreground=TEXT, insertbackground=ACCENT,
@@ -314,7 +323,12 @@ class Disclosure(tk.Frame):
                              font=(FONT, 9, "bold"))
         self.header.pack(fill="x")
         self.body = tk.Frame(self, bg=PANEL)
+        self.bind("<Destroy>", self._release, add="+")
         self.toggle()
+
+    def _release(self, event):
+        if event.widget is self:
+            self.header = self.body = None
 
     def toggle(self):
         self.opened = not self.opened
@@ -330,6 +344,7 @@ class Parameter(tk.Frame):
 
     def __init__(self, parent, name, var, bounds, step, default, begin, changed, status):
         super().__init__(parent, bg=PANEL)
+        self._destroying = False
         self.var, self.name, self.begin, self.changed, self.status = var, name, begin, changed, status
         self.lo, self.hi = bounds
         self.default, self.step = default, step
@@ -370,8 +385,20 @@ class Parameter(tk.Frame):
         self.track.bind("<End>", lambda e: self._set(self.hi))
         self.track.bind("<FocusIn>", self.draw)
         self.track.bind("<FocusOut>", self.draw)
-        var.trace_add("write", self.sync)
+        watch(self, var, self.sync)
         self.sync()
+
+    def destroy(self):
+        if self._destroying:
+            return
+        self._destroying = True
+        try:
+            super().destroy()
+        finally:
+            # Child.master and bound methods otherwise keep the window and
+            # Tcl variables in cycles, which a worker thread may finalize.
+            self.begin = self.changed = self.status = None
+            self.title = self.entry = self.track = None
 
     def set_active(self, active):
         if active == self.enabled:
@@ -493,8 +520,16 @@ class ScrollArea(tk.Frame):
         item = self.canvas.create_window(0, 0, anchor="nw", window=self.body)
         self.canvas.bind("<Configure>", lambda event: self.canvas.itemconfigure(item, width=event.width))
         self.body.bind("<Configure>", self._content_size)
-        self.winfo_toplevel().bind("<MouseWheel>", self._wheel, add="+")
-        self.winfo_toplevel().bind("<FocusIn>", self._focus, add="+")
+        owner = self.winfo_toplevel()
+        wheel = owner.bind("<MouseWheel>", self._wheel, add="+")
+        focus = owner.bind("<FocusIn>", self._focus, add="+")
+        def release(event):
+            if event.widget is self:
+                if owner.winfo_exists():
+                    owner.unbind("<MouseWheel>", wheel)
+                    owner.unbind("<FocusIn>", focus)
+                self.canvas = self.scrollbar = self.body = None
+        self.bind("<Destroy>", release, add="+")
 
     def _content_size(self, _event=None):
         self.canvas.configure(scrollregion=self.canvas.bbox("all"))
@@ -531,8 +566,14 @@ class Tabs(tk.Frame):
                           activebackground=DEEP, activeforeground=ACCENT, relief="flat")
             b.grid(column=i, row=0, sticky="ew", padx=1)
             self.items[name] = b
-        self.var.trace_add("write", self.refresh)
+        watch(self, self.var, self.refresh)
+        self.bind("<Destroy>", self._release, add="+")
         self.refresh()
+
+    def _release(self, event):
+        if event.widget is self:
+            self.items.clear()
+            self.on_change = None
 
     def refresh(self, *_):
         for name, b in self.items.items():
@@ -594,6 +635,7 @@ class Timeline(tk.Canvas):
 
     def __init__(self, parent, seek, trim=None):
         super().__init__(parent, bg=PANEL, highlightthickness=0, height=pixels(parent, 44), width=4, cursor="hand2")
+        self._destroying = False
         self.seek, self.trim = seek, trim
         self.total = 1
         self.frame = self.first = self.last = self.floor = 0
@@ -610,6 +652,15 @@ class Timeline(tk.Canvas):
         self.bind("<MouseWheel>", self._wheel)
         self.bind("<Configure>", lambda _e: self.draw())
         tooltip(self, "拖动定位  ·  Shift 拖动选段  ·  滚轮逐帧  ·  Ctrl 滚轮缩放  ·  双击显示全片")
+
+    def destroy(self):
+        if self._destroying:
+            return
+        self._destroying = True
+        try:
+            super().destroy()
+        finally:
+            self.seek = self.trim = None
 
     def fit(self):
         self.window = None

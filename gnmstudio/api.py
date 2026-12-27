@@ -10,7 +10,7 @@ import numpy as np
 from . import assets, aux_assets
 from . import render as raster
 from .assets import fingerprint
-from .takes import (Track,Take,blank,initialize,save_take,load_take,save_track,load_track,
+from .takes import (Track,Take,blank,initialize,save_take,load_take,save_track,load_track,recorded_last_duration,
                     save_curves,edit,repeat_template,parse_cuts)
 from .render import save_mesh
 from .animation import save_live2d, save_animation
@@ -1020,10 +1020,9 @@ class Engine:
         # A VFR tail can be shorter or longer than a nominal frame. Ignore
         # metadata inherited from a different tail (e.g. an older clipped take).
         timing={}
-        duration=take.meta.get('source_last_duration_seconds')
-        if (duration is not None and take.meta.get('source_last_time_seconds',take.times[-1])==take.times[-1]
-                and type(duration) in (int,float) and 0<duration<math.inf):
-            timing['source_last_duration_seconds']=float(duration)
+        duration=recorded_last_duration(take)
+        if duration is not None:
+            timing['source_last_duration_seconds']=duration
         return dict(schema=1,names=list(names),values=vals.tolist(),fps=take.fps,units='meters, radians',
             frames=list(range(take.first_frame,take.first_frame+len(take))),
             **timing,
