@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,7 +15,7 @@
 
 """Container and constructors for 2D bounding boxes in JAX."""
 
-from typing import Self
+from ...._compat import Self
 
 from ...prediction.fitter import data_container
 from ...prediction.fitter import pytree

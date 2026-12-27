@@ -186,13 +186,15 @@ def digest(sig):
 def _digest_file(path):
     check = _digest_check.get()
     with open(path,'rb') as f:
-        if check is None:
-            return hashlib.file_digest(f,"sha256").hexdigest()
-        check()
+        if check is None and hasattr(hashlib, "file_digest"):
+            return hashlib.file_digest(f, "sha256").hexdigest()
+        if check is not None:
+            check()
         h = hashlib.sha256()
         for block in iter(lambda: f.read(4194304), b''):
             h.update(block)
-            check()
+            if check is not None:
+                check()
         return h.hexdigest()
 
 def _folders(roots,key):

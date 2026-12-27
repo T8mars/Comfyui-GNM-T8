@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 from dataclasses import fields
-from hashlib import file_digest
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -18,6 +18,13 @@ import tempfile
 import time
 
 DEFAULT = Path(__file__).resolve().parents[1]
+
+
+def _stream_sha256(stream):
+    digest = sha256()
+    for block in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(block)
+    return digest
 
 
 def _offline(event, args):
@@ -92,7 +99,7 @@ def generate(studio, out, long_frames):
     assert len(src) == 150 and src.valid.all() and len(np.unique(src.shots)) == 2
     dll = studio/"desktop/alembic/gnm_alembic.dll"
     with dll.open("rb") as fp:
-        digest = file_digest(fp, "sha256").hexdigest()
+        digest = _stream_sha256(fp).hexdigest()
     info = dict(schema=1, python=sys.version.split()[0], dll_sha256=digest,
                 self_test_samples=abc.self_test(out), runs={})
     engine = api.Engine(studio/"models", device="cpu", threads=2)
@@ -122,7 +129,7 @@ def generate(studio, out, long_frames):
             with abc_file.open("rb") as fp:
                 assert fp.read(6)==b"Ogawa\xff"
                 fp.seek(0)
-                sha = file_digest(fp, "sha256").hexdigest()
+                sha = _stream_sha256(fp).hexdigest()
             manifest = json.loads((dest/"manifest.json").read_text("utf8"))
             replay = json.loads((dest/"replay.json").read_text("utf8"))
             assert replay["frames"]==len(take)==frames

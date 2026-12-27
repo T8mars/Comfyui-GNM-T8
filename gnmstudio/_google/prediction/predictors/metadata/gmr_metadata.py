@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,7 +16,7 @@
 """Metadata definitions for 3D GNM Mesh Regression (GMR) heads."""
 
 import dataclasses
-import enum
+from ....._compat import StrEnum
 
 from .... import gnm_specs as gnm_specs_lib
 from ....prediction.predictors.metadata import metadata_base
@@ -24,7 +24,7 @@ from ....shape import gnm_shape_specs
 from ....shape import gnm_shape_specs_utils
 
 
-class RotationRepresentation(enum.StrEnum):
+class RotationRepresentation(StrEnum):
   """3D rotation representation produced by a GMR model head."""
 
   ROTMATS = 'ROTMATS'

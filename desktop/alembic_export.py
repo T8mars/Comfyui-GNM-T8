@@ -4,6 +4,7 @@ from __future__ import annotations
 import ctypes as ct
 from functools import lru_cache
 import hashlib
+from gnmstudio._files import file_digest, is_junction
 import json
 from numbers import Integral, Real
 import os
@@ -27,11 +28,11 @@ def _load(folder):
         raise RuntimeError("内置 Alembic 导出需要 Windows x64")
     file, spec = folder / _NAME, folder / "runtime.json"
     try:
-        if folder.is_symlink() or folder.is_junction() or file.is_symlink() or spec.is_symlink():
+        if folder.is_symlink() or is_junction(folder) or file.is_symlink() or spec.is_symlink():
             raise ValueError("link")
         manifest = json.loads(spec.read_text(encoding="ascii"))
         with file.open("rb") as fp:
-            digest = hashlib.file_digest(fp, "sha256").hexdigest()
+            digest = file_digest(fp, "sha256").hexdigest()
         if manifest["abi"] != 1 or manifest["sha256"] != digest:
             raise ValueError("version")
         lib = ct.CDLL(str(file), winmode=0x800)  # LOAD_LIBRARY_SEARCH_SYSTEM32

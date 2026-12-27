@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,7 +17,7 @@
 
 from collections.abc import Sequence
 import dataclasses
-from typing import Self
+from ....._compat import Self
 
 from ....prediction.fitter import correspondences as correspondences_module
 from ....prediction.fitter import math as fitting_math

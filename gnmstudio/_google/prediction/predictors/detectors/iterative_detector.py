@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -18,7 +18,7 @@
 import dataclasses
 import logging
 import math
-from typing import override
+from ....._compat import override
 
 from ....prediction.predictors import landmarks
 from ....prediction.predictors.core import rectangle

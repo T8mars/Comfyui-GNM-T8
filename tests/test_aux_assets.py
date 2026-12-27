@@ -12,6 +12,11 @@ import sys
 import tempfile
 import types
 import unittest
+
+if __package__:
+    from ._contexts import TestCase
+else:
+    from _contexts import TestCase
 from unittest.mock import patch
 
 from gnmstudio import assets, aux_assets as aux
@@ -25,7 +30,7 @@ def response(payload):
     return data
 
 
-class LocalAuxiliary(unittest.TestCase):
+class LocalAuxiliary(TestCase):
     def setUp(self):
         self.temp = self.enterContext(tempfile.TemporaryDirectory())
         self.base = Path(self.temp)
@@ -239,7 +244,7 @@ class LocalAuxiliary(unittest.TestCase):
         self.assertFalse(self.models.exists())
 
 
-class IndependentPackage(unittest.TestCase):
+class IndependentPackage(TestCase):
     def test_relative_import_for_arbitrary_checkout_name_and_bundled_plugin(self):
         with tempfile.TemporaryDirectory() as d:
             directory = Path(d)

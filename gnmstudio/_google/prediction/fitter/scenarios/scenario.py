@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,7 +15,7 @@
 
 """Input scenarios and parameter sharing validation for GNM builders."""
 
-import enum
+from ....._compat import StrEnum
 
 from ....prediction.fitter import camera as camera_module
 from ....prediction.fitter import parameter_container
@@ -24,7 +24,7 @@ from ....prediction.fitter import pending
 from ....prediction.fitter.processors import image_io
 
 
-class Scenario(enum.StrEnum):
+class Scenario(StrEnum):
   """Input scenarios supported by the collection builder.
 
   Attributes:

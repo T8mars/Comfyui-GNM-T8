@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,7 +16,7 @@
 """Utility functions for manipulating GNM identity and expression basis."""
 
 from collections.abc import Mapping, Sequence
-import enum
+from ..._compat import StrEnum
 from typing import Any
 
 from ..shape import gnm_numpy
@@ -25,7 +25,7 @@ import numpy.typing as npt
 from scipy import linalg
 
 
-class BasisType(enum.StrEnum):
+class BasisType(StrEnum):
   IDENTITY = 'identity'
   EXPRESSION = 'expression'
 

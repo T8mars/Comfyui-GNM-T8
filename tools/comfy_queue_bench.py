@@ -18,7 +18,7 @@ import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from comfy_queue import isolate, ROOT
+from comfy_queue import isolate, ROOT, stream_sha256
 
 
 def load_reader(location, alias):
@@ -100,7 +100,7 @@ def main():
     for reader in readers.values():
         reader.host.interrupt()  # Exclude one-time import of the host's model manager.
     with args.video.open("rb") as file:
-        report = dict(chunk=args.chunk, rounds=args.rounds, video_sha256=hashlib.file_digest(file, "sha256").hexdigest(),
+        report = dict(chunk=args.chunk, rounds=args.rounds, video_sha256=stream_sha256(file),
                       reader_sha256={k: hashlib.sha256(Path(v.__file__).read_bytes()).hexdigest()
                                      for k, v in readers.items()}, trials=[])
     report["modules_sha256"] = {

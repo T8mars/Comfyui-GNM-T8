@@ -8,6 +8,11 @@ import sys
 import tempfile
 import types
 import unittest
+
+if __package__:
+    from ._contexts import TestCase
+else:
+    from _contexts import TestCase
 from unittest.mock import patch
 
 import numpy as np
@@ -57,7 +62,7 @@ class AssetFixture:
         return np.array([[0., 0., 1.], [1., 0., 1.], [0., 1., params.times[i]]]), np.array([[0, 1, 2]])
 
 
-class TestNativeMotion(unittest.TestCase):
+class TestNativeMotion(TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)

@@ -1,4 +1,4 @@
-"""GNM Studio's portable launcher and updater. Python 3.12 stdlib only.
+"""GNM Studio's portable launcher and updater. Python 3.10+ stdlib only.
 
 Updates are opt-in and come from one public GitHub repository. The running UI
 may stage a download. Only this launcher, before importing the engine or Tk,
@@ -79,7 +79,10 @@ def version(value):
 
 def digest(path):
     with open(path, "rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+        h = hashlib.sha256()
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(block)
+        return h.hexdigest()
 
 
 def _valid_hash(value):
@@ -334,7 +337,12 @@ def inspect_archive(bundle, release, current, *, check_files=True):
         incoming = validate_index(_parse(z.read(TOP + INDEX)))
         if incoming["version"] != release.version or names - SAMPLES != set(incoming["files"]) | {INDEX}:
             raise UpdateError("发布版本、清单和实际文件不一致。")
-        if incoming["files"]["requirements-lock.txt"] != current["files"]["requirements-lock.txt"]:
+        # Protocol 1 still identifies the bundled 3.12 runtime. A program-only
+        # 3.10 install has a different lock and must never inherit a changed ABI.
+        lock = "desktop/requirements-310.txt"
+        if (incoming["files"]["requirements-lock.txt"] != current["files"]["requirements-lock.txt"]
+                or (sys.version_info[:2] == (3, 10)
+                    and current["files"].get(lock) != incoming["files"].get(lock))):
             raise UpdateError("新版需要更新运行环境。请在独立目录安装新版，已有环境保持不变。")
         if check_files:
             for name, expected in incoming["files"].items():

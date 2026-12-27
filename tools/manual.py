@@ -69,6 +69,7 @@ def img(path):
 def create(screens,body,guide,out):
     md=MarkdownIt('commonmark',{'html':False}).enable('table')
     title,rest=guide.read_text('utf8').strip().split('\n',1)
+    version=re.search(r'\b\d+\.\d+\.\d+\b',title).group()
     parts=re.split('^(##+ .*)$',rest,flags=re.M)
     links=[]
     blocks=[]
@@ -136,7 +137,7 @@ def create(screens,body,guide,out):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
 <title>{escape(title[2:])}</title><style>{CSS}</style></head>
-<body id="top"><header><nav><strong>GNM <b>STUDIO 1.7　·　By:T8star</b></strong>
+<body id="top"><header><nav><strong>GNM <b>STUDIO {escape(version)}　·　By:T8star</b></strong>
 <div><a href="#{anchors['ComfyUI 节点']}">ComfyUI 节点</a><a href="#{anchors['常见问题']}">常见问题</a><a href="./GNM-Demo.mp4">观看演示</a></div>
 </nav></header><main>
 <aside aria-label="目录"><p>操作指南</p>{''.join(links)}</aside>

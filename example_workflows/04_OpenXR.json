@@ -11,7 +11,7 @@
       ],
       "size": [
         295,
-        244
+        270
       ],
       "flags": {},
       "order": 0,
@@ -37,7 +37,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "auto",
@@ -46,6 +46,7 @@
         "fast",
         0,
         "reuse",
+        false,
         false
       ],
       "color": "#393647",
@@ -86,7 +87,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadTake",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "output/GNM",
@@ -153,7 +154,7 @@
       "properties": {
         "Node name for S&R": "GNMExpressionCurves",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "0",
@@ -203,7 +204,7 @@
       "properties": {
         "Node name for S&R": "GNMSaveTake",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "openxr",

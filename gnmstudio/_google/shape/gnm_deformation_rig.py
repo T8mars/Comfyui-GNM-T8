@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -30,7 +30,8 @@ Shape dimensions are denoted:
 
 from collections.abc import Iterable, Mapping, Sequence
 import dataclasses
-from typing import Any, Self, cast
+from typing import Any, cast
+from ..._compat import Self
 
 from etils import enp
 from ..shape import gnm_common
@@ -38,6 +39,11 @@ from ..shape import gnm_typing
 import jaxtyping as jt
 import numpy as np
 import numpy.typing as npt
+
+from typing import TypeVar as _TypeVar
+
+ArrayT = _TypeVar("ArrayT", bound=Any)
+ScalarT = _TypeVar("ScalarT", bound=np.generic)
 
 enpt = gnm_typing.enpt
 
@@ -117,7 +123,7 @@ def _as_weights_on_xnp(
   return xnp.asarray(weights_numpy, dtype=xnp.float32)
 
 
-def _as_owned_1d_array[ScalarT: np.generic](
+def _as_owned_1d_array(
     value: npt.ArrayLike,
     *,
     dtype: type[ScalarT],
@@ -630,7 +636,7 @@ class DeformationRig:
 # `axes` may be on the backend of `rotations` or a NumPy array. It is annotated
 # with `Any` and not as a union with `ArrayT`: with such a union in the
 # annotation, TF AutoGraph logged that it could not transform this function.
-def twist_angles[ArrayT: Any](
+def twist_angles(
     rotations: jt.Float[ArrayT, '... 3'],
     axes: jt.Float[Any, '... 3'],
 ) -> jt.Float[ArrayT, '...']:
@@ -707,7 +713,7 @@ def twist_angles[ArrayT: Any](
   return 2.0 * xnp.arctan2(along_axis, real)
 
 
-def _with_rotation_blocks[ArrayT: Any](
+def _with_rotation_blocks(
     transforms: jt.Float[ArrayT, '... 4 4'],
     rotation_blocks: jt.Float[ArrayT, '... 3 3'],
     xnp: enp.NpModule,
@@ -722,7 +728,7 @@ def _with_rotation_blocks[ArrayT: Any](
 # `bone_aligned_template_joint_orientations` is annotated with `Any`, like
 # `axes` of `twist_angles`: it may be on the backend of `joint_transforms` or a
 # NumPy array.
-def deformation_joint_transforms_world[ArrayT: Any](
+def deformation_joint_transforms_world(
     joint_transforms: jt.Float[ArrayT, '... J 4 4'],
     rotations: jt.Float[ArrayT, '... J 3'],
     bone_aligned_template_joint_orientations: jt.Float[Any, 'J 3 3'] | None,

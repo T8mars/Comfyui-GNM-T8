@@ -7,7 +7,6 @@ with benchmark_export.py and verify_markers.py to check video timing and audio.
 from __future__ import annotations
 
 import argparse
-from hashlib import file_digest
 import json
 from pathlib import Path
 import subprocess
@@ -20,6 +19,7 @@ import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from desktop.workflow import Media,ffmpeg
+from gnmstudio._files import file_digest
 from gnmstudio import api,takes
 from tools.benchmark import Monitor
 

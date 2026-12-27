@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,7 +16,7 @@
 """GNM landmarks definitions and loaders."""
 
 import dataclasses
-import enum
+from ..._compat import StrEnum
 from etils import epath
 from ..shape.data.versions import gnm_specs
 import numpy as np
@@ -25,7 +25,7 @@ _pkg = __package__ or 'gnm.shape'
 _LANDMARKS_DIR = epath.resource_path(_pkg) / 'data' / 'landmarks'
 
 
-class GNMLandmarksType(enum.StrEnum):
+class GNMLandmarksType(StrEnum):
   """Available GNM landmarks types."""
 
   HEAD_SPARSE_68 = 'head_sparse_68'

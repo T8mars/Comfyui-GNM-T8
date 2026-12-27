@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -19,14 +19,15 @@ import abc
 from collections.abc import Generator, Iterator, Sequence
 import contextlib
 import dataclasses
-import enum
+from ....._compat import StrEnum
 import io
 import math
 import os
 import shutil
 import struct
 import tempfile
-from typing import Self, TypeAlias
+from typing import TypeAlias
+from ....._compat import Self
 
 import cv2
 from etils import epath
@@ -45,7 +46,7 @@ PathOrStr: TypeAlias = epath.PathLike
 ImageInput: TypeAlias = PathOrStr | jt.UInt8[np.ndarray, "H W 3"]
 
 
-class StackAxis(enum.StrEnum):
+class StackAxis(StrEnum):
   """Batch axis that the per-view frame sequence is placed on."""
 
   FRAME = "frame"

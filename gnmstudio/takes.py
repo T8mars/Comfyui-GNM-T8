@@ -208,9 +208,9 @@ def initialize(track,K):
                 translation=np.zeros((n,3),'f'),K=np.broadcast_to(K,(n,3,3)).copy().astype('f'),
                 interpolated=np.zeros(n,bool),meta={'variant':'head','version':'4.0','space':'camera XYZ right/down/forward, meters','rotation':'axis-angle radians','joints':['neck','head','left_eye','right_eye']})
     if isinstance(track,Take):
-        for key in ('glr','landmark_indices','tracking','tracking_acceleration','glr_review','cut_frames'):
+        for key in ('glr','landmark_indices','tracking','tracking_acceleration','glr_review','portable_crops','cut_frames'):
             if key in track.meta: result.source[key]=copy.deepcopy(track.meta[key])
-    for key in ('glr','landmark_indices','tracking','tracking_acceleration','glr_review','cut_frames'):
+    for key in ('glr','landmark_indices','tracking','tracking_acceleration','glr_review','portable_crops','cut_frames'):
         if key in result.source: result.meta[key]=result.source[key]
     if track.mode=='video':
         info=track.meta if isinstance(track,Take) else track.source
@@ -237,7 +237,7 @@ def repeat_template(take,frames=30,fps=30.):
     out.interpolated.fill(False)
     out.source={}
     out.meta=copy.deepcopy(take.meta)
-    for key in (*_VIDEO_SOURCE,'hold_analysis','glr_review','tracking_acceleration','shot_repairs',
+    for key in (*_VIDEO_SOURCE,'hold_analysis','glr_review','portable_crops','tracking_acceleration','shot_repairs',
                 'initial_analysis','refinement','cut_frames'):
         out.meta.pop(key,None)
     out.meta.update(edited=True,generated_timeline=True)

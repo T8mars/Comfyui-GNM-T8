@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections import deque
 from contextlib import ExitStack
-import hashlib
+from gnmstudio._files import file_digest
 import json
 from multiprocessing.shared_memory import SharedMemory
 import os
@@ -19,6 +19,7 @@ import time
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
+LOCK_310 = "33df750b5d45c06c8b4becb8a3f4b3283e6b02a11e89664d3ba3827f7f1fb5fb"
 LOCK = "1677b4a04b7fceaed96569c14538c58e7126d6d0f277f2b45e4de9c8e10a7f55"
 STILL = "Mitsuba · 当前帧"
 SEQUENCE = "Mitsuba · 透明 PNG 序列"
@@ -89,14 +90,21 @@ def runtime():
 
 def digest(p):
     with p.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+        return file_digest(f, "sha256").hexdigest()
 
 
 def verify(root, progress=None):
     manifest = root / "manifest.json"
     if not manifest.is_file():
         raise RenderError("缺少 Mitsuba 离线组件。请使用完整桌面包，仍可正常使用常规预览和导出")
-    if root.is_symlink() or manifest.is_symlink() or digest(manifest) != LOCK:
+    if root.is_symlink() or manifest.is_symlink():
+        raise RenderError("精渲目录或清单为链接，请从原始压缩包恢复运行环境")
+    version = sys.version_info[:2]
+    expected = {(3, 10): LOCK_310, (3, 12): LOCK}.get(version)
+    actual = digest(manifest)
+    if actual in (LOCK_310, LOCK) and actual != expected:
+        raise RenderError(f"精渲组件与 Python {version[0]}.{version[1]} 不匹配，请使用同版本组件或完整离线包")
+    if actual != expected:
         raise RenderError("精渲组件清单已改变，请从原始压缩包恢复运行环境")
     files = json.loads(manifest.read_text("utf8"))["files"]
     for i, (name, expected) in enumerate(files.items()):

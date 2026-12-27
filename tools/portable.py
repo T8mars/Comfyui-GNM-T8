@@ -56,11 +56,17 @@ def skip_program_weights(folder,names):
         ('.onnx','.tflite','.safetensors','.pt','.pth','.ckpt','.gguf','.bin'))
         or f.casefold() in {'gnm_head.npz','gnm_body.npz','gnm_openxr_head.npz'}]
 
+def skip_windows(folder, names):
+    # The Windows updater accepts only its own native files. Never put Linux
+    # binaries or their manifests into an App or portable Studio update.
+    return skip_program_weights(folder, names) + [n for n in names if n == "linux_x86_64" or n.endswith(".so")]
+
+
 def sync_desktop():
     OUT.mkdir(parents=True,exist_ok=True)
     for f in ('desktop','gnmstudio','requirements.txt','requirements-fit.txt','README.md','中文使用说明.md','NOTICE.md','COPYING-FFmpeg.txt',
               'check.py','requirements-lock.txt','gnm_update.py','setup-studio.cmd','setup_studio.py'):
-        if (ROOT/f).exists(): copy(ROOT/f,OUT/f,ignore=skip_program_weights)
+        if (ROOT/f).exists(): copy(ROOT/f,OUT/f,ignore=skip_windows)
     (OUT/'models').mkdir(exist_ok=True)
 
 def sync_plugin():

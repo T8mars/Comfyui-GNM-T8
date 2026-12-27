@@ -1021,6 +1021,18 @@ class TestStudio(TkSession):
         self.assertLess(len(graph.graph.find_all()), 2*graph.graph.winfo_width() + 40)
         invoke(self.popup(), "关闭")
 
+    def test_portable_crops_rebuild_engine_and_survive_settings_reload(self):
+        self.assertFalse(self.s.cfg["portable_crops"])
+        self.s.settings()
+        pop = self.popup()
+        toggle = next(w for w in descendants(pop, ttk.Checkbutton) if w.cget("text") == "跨平台裁剪")
+        toggle.invoke()
+        invoke(pop, "保存设置")
+        self.wait()
+        self.assertTrue(self.engine.closed)
+        self.assertIs(wf.paths_from_settings(self.settings)["portable_crops"], True)
+        self.assertTrue(self.s.get_engine().portable_crops)
+
     def test_settings_failed_validation_does_not_persist(self):
         s = self.s
         original = s.cfg.copy()
@@ -1080,6 +1092,12 @@ class TestStudio(TkSession):
         hashes = {"small": "a", "large": "b"}
         with patch.object(api, "fingerprint", side_effect=lambda _, item: hashes[item]) as fp:
             baseline = key("cpu")
+            manual = key("cpu", True)
+            s.cfg["portable_crops"] = True
+            self.assertNotEqual(key("cpu"), baseline)
+            self.assertEqual(key("cpu", True), manual)
+            s.cfg["portable_crops"] = False
+            self.assertEqual(key("cpu"), baseline)
             s.cfg["quality"] = "大模型复核"
             checked = key("cpu")
             self.assertNotEqual(baseline, checked)

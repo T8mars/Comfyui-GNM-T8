@@ -8,6 +8,11 @@ import sys
 import tempfile
 import types
 import unittest
+
+if __package__:
+    from ._contexts import TestCase
+else:
+    from _contexts import TestCase
 from pathlib import Path
 from unittest.mock import patch
 
@@ -24,7 +29,7 @@ except ImportError:
     torch = None
 
 
-class TestWiring(unittest.TestCase):
+class TestWiring(TestCase):
     def test_cold_import(self):
         # An embeddable interpreter can omit cwd and hard-code site-packages
         # in its ._pth despite -S. Keep only stdlib, then load this exact pack.
@@ -155,7 +160,7 @@ assert not {'torch','numpy','gnmstudio','jax','tensorflow','cv2','av','numba'}.i
                     self.assertEqual(inputs["GNMRenderVideo", "params"], ("GNMEditRetarget", 0))
 
 
-class TestHostBoundary(unittest.TestCase):
+class TestHostBoundary(TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -226,6 +231,18 @@ class TestHostBoundary(unittest.TestCase):
             self.assertNotEqual(key("review"), original["review"])
             self.assertNotEqual(key("review", True), key("review"))
             self.assertRaisesRegex(ValueError, "质量", key, "other")
+
+    def test_crop_grid_is_opt_in_and_separates_tracking_cache(self):
+        options = n.GNMLoadAssets.INPUT_TYPES()["optional"]
+        self.assertEqual(list(options)[-2:], ["verify", "portable_crops"])
+        self.assertIs(options["portable_crops"][1]["default"], False)
+        key = n.GNMLoadAssets.IS_CHANGED
+        self.assertEqual(key(scope="track"), key(scope="track", portable_crops=False))
+        self.assertNotEqual(key(scope="track"), key(scope="track", portable_crops=True))
+        assets, report = n.GNMLoadAssets.run(scope="track", portable_crops=True)
+        with assets.engine("track") as engine:
+            self.assertIs(engine.portable_crops, True)
+        self.assertIn("跨平台裁剪", report)
 
     def test_tensor_options_are_appended_without_renumbering_older_devices(self):
         devices, options = n.GNMLoadAssets.INPUT_TYPES()["required"]["device"]
@@ -799,7 +816,7 @@ class TestHostBoundary(unittest.TestCase):
 
 
 @unittest.skipUnless(torch is not None, "requires the host PyTorch runtime")
-class TestStreaming(unittest.TestCase):
+class TestStreaming(TestCase):
     def setUp(self):
         try:
             from ComfyUI_GNM import video

@@ -54,7 +54,7 @@
       ],
       "size": [
         295,
-        244
+        270
       ],
       "flags": {},
       "order": 1,
@@ -80,7 +80,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "auto",
@@ -89,6 +89,7 @@
         "fast",
         0,
         "reuse",
+        false,
         false
       ],
       "color": "#393647",
@@ -153,7 +154,7 @@
       "properties": {
         "Node name for S&R": "GNMDetectTrack",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "batch",
@@ -206,7 +207,7 @@
       ],
       "size": [
         295,
-        244
+        270
       ],
       "flags": {},
       "order": 4,
@@ -232,7 +233,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "auto",
@@ -241,6 +242,7 @@
         "fast",
         0,
         "reuse",
+        false,
         false
       ],
       "color": "#393647",
@@ -292,7 +294,7 @@
       "properties": {
         "Node name for S&R": "GNMPredictHead",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "",
@@ -310,7 +312,7 @@
       ],
       "size": [
         295,
-        244
+        270
       ],
       "flags": {},
       "order": 6,
@@ -336,7 +338,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "auto",
@@ -345,6 +347,7 @@
         "fast",
         0,
         "reuse",
+        false,
         false
       ],
       "color": "#393647",
@@ -390,7 +393,7 @@
       "properties": {
         "Node name for S&R": "GNMSaveTake",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "role",
@@ -489,7 +492,7 @@
       "properties": {
         "Node name for S&R": "GNMRenderPass",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "depth",

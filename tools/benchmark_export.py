@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 from contextlib import nullcontext
 from unittest.mock import patch
-from hashlib import file_digest, sha256
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -21,9 +21,16 @@ import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 
 
+def _stream_sha256(stream):
+    digest = sha256()
+    for block in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(block)
+    return digest
+
+
 def digest(p):
     with p.open('rb') as f:
-        return file_digest(f,'sha256').hexdigest()
+        return _stream_sha256(f).hexdigest()
 
 
 def inspect(path,take):

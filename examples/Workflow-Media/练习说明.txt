@@ -1,4 +1,4 @@
-ComfyUI_GNM 1.7.0　·　八个练习　·　By:T8star
+ComfyUI_GNM 1.8.0　·　八个练习　·　By:T8star
 
 工作流位于节点根目录的 example_workflows，或离线整合包的「示例工作流」。
 先按节点目录的 README.md 检查依赖、模型位置并重启宿主。把 JSON 拖到画布，在 Load Image 或

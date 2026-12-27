@@ -136,8 +136,8 @@ def build(folder):
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src 'self' file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>GNM Studio 1.7.0 · 开始使用</title><style>{CSS}</style></head>
-<body><header><div class="wrap bar"><div class="logo">GNM <b>STUDIO</b><small>1.7.0　/　By:T8star</small></div>
+<title>GNM Studio 1.8.0 · 开始使用</title><style>{CSS}</style></head>
+<body><header><div class="wrap bar"><div class="logo">GNM <b>STUDIO</b><small>1.8.0　/　By:T8star</small></div>
 <nav aria-label="快速入口"><a href="#products">安装与启动</a><a href="中文使用说明.html">图文手册</a><a href="#workflow-help">导入动画</a><a href="性能及验收报告.html">性能与验收</a>{guide('常见问题','常见问题')}</nav>
 </div></header>
 <main class="wrap">
@@ -168,7 +168,7 @@ def build(folder):
 <p>桌面按 <strong>F1 → 软件更新</strong> 可开启自动更新。点 <strong>By:T8star</strong> 可查看和复制资源链接。请保留个人工程和原始素材。</p>
 <p>可在当前目录按<a href="开始使用.txt">文字说明</a>运行校验，或查看<a href="SHA256SUMS.txt">文件摘要</a>。<a href="性能及验收报告.html">性能及验收报告</a>列出速度、精度、实测范围和限制。</p>
 </section></main>
-<footer class="wrap"><span>GNM Studio　/　ComfyUI_GNM　·　1.7.0</span><a href="GNM-Studio/NOTICE.md">第三方声明</a></footer></body></html>"""
+<footer class="wrap"><span>GNM Studio　/　ComfyUI_GNM　·　1.8.0</span><a href="GNM-Studio/NOTICE.md">第三方声明</a></footer></body></html>"""
     dest=folder/'开始使用.html'
     with dest.open('x',encoding='utf8') as file:file.write(html)
     return dest

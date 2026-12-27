@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -18,14 +18,14 @@
 import abc
 from collections.abc import Mapping
 import dataclasses
-import enum
-from typing import Self
+from ....._compat import StrEnum
+from ....._compat import Self
 
 from etils import epath
 import numpy as np
 
 
-class Accelerator(enum.StrEnum):
+class Accelerator(StrEnum):
   """Supported hardware accelerators for inference backends.
 
   Attributes:

@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,7 +16,7 @@
 """Root inference metadata manifest and task routing definitions."""
 
 import dataclasses
-import enum
+from ....._compat import StrEnum
 from typing import ClassVar
 
 from ....prediction.predictors.metadata import gmr_metadata
@@ -26,7 +26,7 @@ from ....prediction.predictors.metadata import metadata_base
 from ....prediction.predictors.metadata import roi_info as roi_info_lib
 
 
-class Task(enum.StrEnum):
+class Task(StrEnum):
   """Supported prediction task types (`TaskMetadata` oneof JSON keys)."""
 
   LANDMARKS = 'landmarks'

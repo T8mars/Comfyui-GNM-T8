@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,15 +16,15 @@
 """Early stopping state and convergence tracking for GNM fitting."""
 
 import dataclasses
-import enum
+from ...._compat import StrEnum
 import math
-from typing import Self
+from ...._compat import Self
 
 from ...prediction.fitter import sampling as sampling_module
 import jaxtyping as jt
 
 
-class EarlyStoppingStatus(enum.StrEnum):
+class EarlyStoppingStatus(StrEnum):
   """Decision returned by `EarlyStopper.update`."""
 
   CONTINUE = "continue"

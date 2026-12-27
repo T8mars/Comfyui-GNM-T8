@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,7 +15,8 @@
 
 """Public factory classmethod mixins for prediction models."""
 
-from typing import Self, TYPE_CHECKING
+from typing import TYPE_CHECKING
+from ...._compat import Self
 
 from etils import epath
 from ... import gnm_specs

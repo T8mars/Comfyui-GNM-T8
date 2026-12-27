@@ -197,11 +197,11 @@ def _replace(base, part, start, stop, repair):
         info['landmark_indices'] = deepcopy(part.meta['landmark_indices'])
         # Retain both sources instead of labelling old frames with new backends.
         info.setdefault('initial_analysis', {k:info[k] for k in
-                ('tracking','prediction','pipeline','glr','gmr','glr_review','tracking_acceleration','cuda_fused_graph','tensor_core') if k in info})
+                ('tracking','prediction','pipeline','glr','gmr','glr_review','portable_crops','tracking_acceleration','cuda_fused_graph','tensor_core') if k in info})
         for k in ('tracking','prediction'):
             if info.get(k) != part.meta.get(k) and k in info:
                 info[k] = '按镜头处理'
-        for k in ('glr','gmr','pipeline','tracking_acceleration','cuda_fused_graph'):
+        for k in ('glr','gmr','pipeline','portable_crops','tracking_acceleration','cuda_fused_graph'):
             if info.get(k) != part.meta.get(k):
                 info.pop(k,None)
         info.pop('glr_review',None)
@@ -262,7 +262,7 @@ def repair_shot(engine, images, take, index, box, *, original=None, progress=Non
         raise ValueError('修正帧没有有效三维结果，请重新选框')
     record = dict(first=start,last=stop-1,anchor=index,box=np.asarray(box).reshape(4).astype(float).tolist(),
                   valid=int(rough.valid.sum()),refit_steps=0,**{k:rough.meta[k] for k in
-                  ('tracking','prediction','glr','gmr','glr_review','pipeline','tracking_acceleration','cuda_fused_graph','tensor_core') if k in rough.meta})
+                  ('tracking','prediction','glr','gmr','glr_review','portable_crops','pipeline','tracking_acceleration','cuda_fused_graph','tensor_core') if k in rough.meta})
     part = rough
     if fit is not None:
         def refine_progress(i,n,s):

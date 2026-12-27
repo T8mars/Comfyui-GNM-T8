@@ -84,14 +84,15 @@ class Assets:
     _owners = weakref.WeakValueDictionary()
     _stage_locks = {key: threading.RLock() for key in (None, "track", "predict", "shape", "mapper")}
 
-    def __init__(self, roots, scope, device, quality, threads, cache):
+    def __init__(self, roots, scope, device, quality, threads, cache, portable_crops=False):
         if scope not in ("all", "track", "predict", "shape", "mapper"):
             raise ValueError("未知 GNM 模型组。")
         if cache not in ("reuse", "low_memory"):
             raise ValueError("未知 GNM 缓存策略。")
         self.roots, self.scope = roots, scope
         self.reuse = cache == "reuse"
-        self.options = dict(device=device, quality=quality, threads=threads, low_memory=not self.reuse)
+        self.options = dict(device=device, quality=quality, threads=threads, low_memory=not self.reuse,
+                            portable_crops=portable_crops)
         self._engine = None
         self._lock = threading.RLock()
 
@@ -155,10 +156,14 @@ class GNMLoadAssets(Node):
             "threads": integer(0, 0, 128), "cache": combo("reuse", "low_memory"),
         }, "optional": {"verify": ("BOOLEAN", {
             "default": False, "tooltip": "核对本地目录内所有已找到的模型文件，结果见 report。"
+        }), "portable_crops": ("BOOLEAN", {
+            "default": False, "tooltip": "跨平台裁剪。在跟踪用的模型节点上开启，对齐自动跟踪框以减少反复裁剪放大的差异。"
+                                          "两端均需开启并重新跟踪。保留关键点和手动固定框。"
         })}}
 
     @staticmethod
-    def IS_CHANGED(root="auto", scope="all", device="auto", quality="fast", threads=0, cache="reuse", verify=False):
+    def IS_CHANGED(root="auto", scope="all", device="auto", quality="fast", threads=0, cache="reuse", verify=False,
+                   portable_crops=False):
         if root is None:
             return queue_cache.fresh_key()
         roots = host.resolve_roots(root)
@@ -186,11 +191,13 @@ class GNMLoadAssets(Node):
                 content += (models.report(roots, verify=False, include_body=False),)
         if len(content) == 1:
             content = content[0]
-        return host.cache_tag(__version__, tuple(map(str, roots)), scope, device, quality, threads, cache, verify, content)
+        return host.cache_tag(__version__, tuple(map(str, roots)), scope, device, quality, threads, cache, verify,
+                              portable_crops, content)
 
     @staticmethod
-    def run(root="auto", scope="all", device="auto", quality="fast", threads=0, cache="reuse", verify=False):
-        assets = Assets(host.resolve_roots(root), scope, device, quality, threads, cache)
+    def run(root="auto", scope="all", device="auto", quality="fast", threads=0, cache="reuse", verify=False,
+            portable_crops=False):
+        assets = Assets(host.resolve_roots(root), scope, device, quality, threads, cache, portable_crops)
         with assets.engine(None) as engine:
             text = host.display_report(engine.report(verify=verify, include_body=False), assets.roots)
             label = "review（大模型复核）" if quality == "review" else quality

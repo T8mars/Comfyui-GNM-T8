@@ -7,6 +7,11 @@ from tempfile import TemporaryDirectory
 import time
 from types import SimpleNamespace
 import unittest
+
+if __package__:
+    from ._contexts import TestCase
+else:
+    from _contexts import TestCase
 from unittest.mock import Mock, patch
 from weakref import ref
 
@@ -38,7 +43,7 @@ class _Stage:
         pass
 
 
-class BodyRevisionTests(unittest.TestCase):
+class BodyRevisionTests(TestCase):
     @classmethod
     def setUpClass(cls):
         gc.collect()

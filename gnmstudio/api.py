@@ -100,6 +100,26 @@ def _rectangle(xy):
     from ._google.prediction.predictors.core.rectangle import Rectangle
     return Rectangle(top_left=xy[:2],size=xy[2:]-xy[:2])
 
+def _crop_grid(xy):
+    # Snap the crop only, never the measured landmark coordinates. A 1/32 px
+    # interpolation grid with ties at the lower coordinate limits feedback
+    # from subpixel noise. Hosts can still land on opposite sides of a tie.
+    scaled = np.asarray(xy, dtype=np.float64) * 32
+    return (np.ceil(scaled - 0.5) / 32).astype(np.float32)
+
+
+class _PortableLandmarks:
+    """Keep iterative detector crops on the same grid as subsequent frames."""
+    def __init__(self, model):
+        self.model = model
+
+    def __getattr__(self, name):
+        return getattr(self.model, name)
+
+    def roi_from_box(self, box):
+        return self.model.roi_from_box(_rectangle(_crop_grid(box.xyxy)))
+
+
 def _measure(model,im,roi):
     result=model.predict_from_image(im,roi=model.roi_from_box(_rectangle(roi)))
     pts=result.image_coordinates[0]
@@ -180,7 +200,7 @@ def depth_ranges(take):
 
 class Engine:
     """An independent local session. Owned objects never enter host model management."""
-    def __init__(self,root,device='auto',quality='fast',threads=0,low_memory=False,*,split_tracking=True):
+    def __init__(self,root,device='auto',quality='fast',threads=0,low_memory=False,*,split_tracking=True,portable_crops=False):
         self.roots=assets.roots_of(root)
         self.device=device.lower()
         if self.device not in ('cpu','auto',*GPU_DEVICES): raise ValueError("未知设备")
@@ -188,6 +208,7 @@ class Engine:
         self.quality=quality
         self.low_memory=bool(low_memory)
         self.split_tracking=bool(split_tracking)
+        self.portable_crops=bool(portable_crops)
         self.threads=int(threads) or min(8,os.cpu_count() or 4)
         if not 1<=self.threads<=256: raise ValueError("无效的线程数")
         self.logs=[]
@@ -210,6 +231,8 @@ class Engine:
             self._log('Tensor Core 加速仅用于三维预测。定期抽帧与 CUDA FP32 比对，超差自动回退。')
         if self.device=='tensor_exact':
             self._log('Tensor Core 核验会逐帧双算。输出取与原有 CUDA FP32 逐值相同的结果，耗时更长。')
+        if self.portable_crops:
+            self._log('跨平台裁剪 · 自动跟踪框对齐至 1/32 像素，保留原始关键点。')
         if quality=='review':
             self._log('大模型复核 · 固定小模型跟踪框，仅更新关键点和不确定度。')
 
@@ -494,6 +517,9 @@ class Engine:
             from ._google.prediction.predictors.detectors.iterative_detector import IterativeDetector
             variant='large' if self.quality=='quality' else 'small'
             model=self._get(variant)
+            if self.portable_crops:
+                model=_PortableLandmarks(model)
+                t.source['portable_crops']=True
             initial_runs=getattr(getattr(model,'backend',None),'runs',0)
             t.source['glr']=assets.files_for(variant)['model.tflite']
             info=json.loads((assets.resolve(self.roots,variant)/'metadata.json').read_text('utf8'))
@@ -594,6 +620,8 @@ class Engine:
                     prev=None
                     continue
             t.valid[i]=True
+            if self.portable_crops:
+                bbox=_crop_grid(bbox)
             t.boxes[i],t.points[i],t.sigmas[i]=bbox,pts,sig
             if mode=='video':
                 acquired=True

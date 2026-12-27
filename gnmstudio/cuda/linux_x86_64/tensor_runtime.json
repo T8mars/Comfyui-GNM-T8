@@ -1,0 +1,12 @@
+{
+  "abi": 2,
+  "fp32_abi": 4,
+  "target": "sm_120",
+  "sha256": "1e865e7d1776bbdf305b279166108840a3d02656b3b90ef965bbdeab6e06651a",
+  "fp32_graph_abi": 1,
+  "fp32_graph_sha256": "2621d5130e930ab50ac00a47655073ed9bbf43873e96bc58713c860b2a0aac8b",
+  "fp32_sha256": "62f8b4e136b20eec5c7fb9b33a983ee08feb855eebd6b84ccaab4e3a032c39ac",
+  "source_sha256": "2dcd077f3bac02459e0745d32a36866b1e97e81a04a3dc32dc92438d1e27bba4",
+  "base_source_sha256": "e8a03d3bf3708be6d6ee59d749169361b405f737f8ea2dc07021de5ca697cbee",
+  "cuda": "12.8"
+}

@@ -8,13 +8,20 @@ decoded audio blocks. The video itself is checked by benchmark_export.py.
 from __future__ import annotations
 
 import argparse
-from hashlib import file_digest
+from hashlib import sha256
 import json
 import math
 from pathlib import Path
 
 import av
 import numpy as np
+
+
+def _stream_sha256(stream):
+    digest = sha256()
+    for block in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(block)
+    return digest
 
 
 def probe(path):
@@ -57,7 +64,7 @@ def probe(path):
         if not rate*.15<b-a<rate*.25 or abs(a-period*i-.4*rate)>.2*rate:
             raise ValueError('Unexpected pulse position or width at index '+str(i))
     with path.open('rb') as f:
-        digest=file_digest(f,'sha256').hexdigest()
+        digest=_stream_sha256(f).hexdigest()
     return dict(sha256=digest,fps=fps,seconds=duration,rate=rate,blocks=count,
                 first_audio_sample=first,end_audio_sample=end,pulses_samples=pulses)
 

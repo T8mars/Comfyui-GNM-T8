@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -23,6 +23,10 @@ from etils import epath
 from ..shape import gnm_numpy
 from ..shape import gnm_xnp
 import numpy as np
+
+from typing import TypeVar as _TypeVar
+
+GNMT = _TypeVar("GNMT", bound=gnm_xnp.GNM)
 
 FITTER_HEAD_VERTEX_GROUP_NAMES: Final[tuple[str, ...]] = (
     "eyelid_shrinkwrap",
@@ -116,7 +120,7 @@ def register_fitter_vertex_groups(
     )
 
 
-def load_gnm_from_remote[GNMT: gnm_xnp.GNM](
+def load_gnm_from_remote(
     gnm_cls: type[GNMT],
     version: gnm_numpy.GNMMajorVersion,
     variant: gnm_numpy.GNMVariant,

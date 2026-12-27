@@ -1,4 +1,4 @@
-"""Optional build step for the self-contained Windows FP32 kernels (CUDA 12.8 + MSVC)."""
+"""Rebuild CUDA 12.8 FP32 kernels on Windows x64 or Linux x86_64."""
 from pathlib import Path
 import hashlib
 import json
@@ -6,12 +6,17 @@ import os
 import shutil
 import subprocess
 import tempfile
+import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/'gnmstudio/cuda'
 
 
 def build():
+    if sys.platform == "linux":
+        sys.path.insert(0, str(ROOT))
+        from tools.build_linux_cuda import build as linux_build
+        return linux_build(mode="fp32")
     compiler=shutil.which('nvcc')
     if os.name!='nt' or not compiler:
         raise SystemExit('Rebuilding the optional CUDA library requires Windows and nvcc 12.8.')

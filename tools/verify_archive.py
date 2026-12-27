@@ -20,7 +20,10 @@ BLOCK={'.log','.pyc','.pyo','.part','.nbc','.nbi','.tmp','.key','.pem','.whl','.
 
 def digest(path):
     with path.open('rb') as f:
-        return hashlib.file_digest(f,'sha256').hexdigest()
+        h=hashlib.sha256()
+        for block in iter(lambda:f.read(1024*1024),b''):
+            h.update(block)
+        return h.hexdigest()
 
 
 # Pinned separately from the files being verified, as in desktop.quality.
@@ -53,14 +56,14 @@ def verify(path, output=None, *, full=False):
     with zipfile.ZipFile(path) as z:
         names=z.namelist()
         required=['gnmstudio/'+file for file in (
-            'api.py','routing_types.py','assets.json','cuda/gnm_cuda.dll','cuda/EULA-NVIDIA.txt','cuda/runtime.json',
+            'api.py','_compat.py','_files.py','cuda/_native.py','cuda/__main__.py','routing_types.py','assets.json','cuda/gnm_cuda.dll','cuda/EULA-NVIDIA.txt','cuda/runtime.json',
             'cuda/tensor_runtime.json','cuda/tensor.py','cuda/gnm_tensor.dll','cuda/tensor_kernels.cu','cuda/kernels.cu','cuda/exact_ops.cuh',
             'cuda/landmarks.py','render_queue.py','live_profile.py','animation.py','animation_clock.py','motion_sync.py','repair.py','fit_video.py','device_benchmark.py','mirror_vertices.npy','mirror_v4.npy',
             'yunet/LICENSE','_google/LICENSE','_google/NOTICE.txt')]
         required.extend(['README.md','NOTICE.md'])
         if top!='ComfyUI_GNM':
             required+=['gnm_update.py','desktop/update_ui.py','desktop/credits.py','gnmstudio/aux_assets.py',
-                       'setup-studio.cmd','setup_studio.py','requirements-lock.txt','desktop/gnm.ico','desktop/examples/Body-Atlas.png','desktop/examples/Body-Pose.json',
+                       'setup-studio.cmd','setup_studio.py','requirements-lock.txt','desktop/requirements-310.txt','desktop/gnm.ico','desktop/examples/Body-Atlas.png','desktop/examples/Body-Pose.json',
                        'desktop/photo_review.py','desktop/media_timing.py','desktop/shot_editor.py',
                        'desktop/shot_fit.py','desktop/fit_review.py','desktop/hold_analysis.py','desktop/quality.py','desktop/quality_ui.py',
                        'desktop/quality_worker.py','desktop/body_capture.py','desktop/body_blender.py',
@@ -81,11 +84,11 @@ def verify(path, output=None, *, full=False):
             if full or prefix+'中文使用说明.html' in names or prefix+'GNM-Demo.mp4' in names:
                 required+=['中文使用说明.html','GNM-Demo.mp4']
         if top=='GNM':
-            required+=['__init__.py','tools/README.md','tools/build_update.py','tools/portable.py','tools/package.py','tools/verify_archive.py',
+            required+=['__init__.py','tools/README.md','tools/build_update.py','tools/build_linux_cuda.py','tools/portable.py','tools/package.py','tools/verify_archive.py',
                        'tools/verify_release.py','tools/validate_portable.py','tools/benchmark_signatures.py',
                        'tools/benchmark_alternating.py','tools/benchmark_long.py','tools/benchmark_export.py',
                        'tools/benchmark_refine.py','tools/benchmark_render.py','tools/benchmark_device.py',
-                       'tools/comfy_queue.py','tools/body_practice.py','tools/body_focal_validate.py','tools/body_camera_validate.py','tools/body_portrait_validate.py','tools/body_depth_validate.py','tools/build_tensor.py','tools/build_cuda.py','tools/launcher.cs',
+                       'tools/comfy_queue.py','tools/body_practice.py','tools/body_focal_validate.py','tools/body_camera_validate.py','tools/body_portrait_validate.py','tools/body_depth_validate.py','tools/build_tensor.py','tools/build_cuda.py','tools/build_linux_cuda.py','tools/launcher.cs',
                        'tools/prepare_render.py','tools/benchmark_quality.py','tools/build_alembic.py','tools/live2d_parameters.py',
                        'tools/body_validate.py','tools/body_validate_blender.py','tools/body_example.py',
                        'tools/comfy_real_diffusion.py','tools/comfy_render_bench.py','tools/validate_alembic.py',
@@ -94,6 +97,10 @@ def verify(path, output=None, *, full=False):
                        'tests/test_body_camera.py','tests/test_body_depth.py','tests/test_body_depth_ui.py','tests/test_project_snapshot.py','tests/test_content_identity.py',
                        'tests/test_cuda_tensor.py','tests/test_tensor_modes.py','tests/test_cuda_layout.py','tests/test_acceleration.py','tests/test_ui_live.py',
                        'tests/test_comfy_integration.py','tests/test_distribution.py']
+        linux = prefix+'gnmstudio/cuda/linux_x86_64/'
+        linux_files = {linux+k for k in ('gnm_cuda.so','gnm_tensor.so','runtime.json','tensor_runtime.json')}
+        if {n for n in names if n.startswith(linux) or n.endswith('.so')} != (set() if top=='GNM-Studio' else linux_files):
+            raise ValueError('Missing or unexpected Linux shared libraries or metadata')
         if top=='ComfyUI_GNM':
             if any(name.startswith((prefix+'desktop/',prefix+'runtime/', prefix+'gnmstudio/body')) for name in names):
                 raise ValueError('Unexpected Studio-only content in native plugin')
@@ -117,6 +124,13 @@ def verify(path, output=None, *, full=False):
                        'example_workflows/03_Mesh.json','example_workflows/04_OpenXR.json')]
         missing={prefix+file for file in required}-set(names)
         if missing: raise ValueError(sorted(missing))
+        if top in ('GNM-Studio', 'GNM'):
+            batch = prefix + 'setup-studio.cmd'
+            if batch not in names or z.getinfo(batch).file_size > 65536:
+                raise ValueError('Missing or oversized setup-studio.cmd')
+            script = z.read(batch)
+            if b'\r\n' not in script or b'\n' in script.replace(b'\r\n', b''):
+                raise ValueError('setup-studio.cmd requires Windows CRLF line endings')
         if len(set(n.casefold() for n in names))!=len(names):raise ValueError('Duplicate path')
         for n in names:
             p=PurePosixPath(n)
@@ -141,6 +155,21 @@ def verify(path, output=None, *, full=False):
             ('gnm_cuda.dll',cuda['sha256']),('gnm_tensor.dll',tensor['sha256']),
             ('exact_ops.cuh',tensor['fp32_graph_sha256']),
             ('kernels.cu',tensor['base_source_sha256']),('tensor_kernels.cu',tensor['source_sha256']))}
+        if top!='GNM-Studio':
+            owner=json.loads(z.read(linux+'runtime.json'))
+            extra=json.loads(z.read(linux+'tensor_runtime.json'))
+            if (owner.get('abi')!=4 or owner.get('source_sha256')!=tensor['base_source_sha256']
+                    or owner.get('cuda')!='12.8' or extra.get('cuda')!='12.8'
+                    or owner.get('targets')!=['sm_75','sm_80','sm_86','sm_89','sm_90','sm_100','sm_120','compute_80']
+                    or extra.get('fp32_sha256')!=owner.get('sha256')
+                    or any(extra.get(k)!=tensor[k] for k in ('abi','fp32_graph_abi','fp32_abi','target',
+                                                            'source_sha256','base_source_sha256','fp32_graph_sha256'))):
+                raise ValueError('Linux CUDA source or ABI mismatch')
+            for so, metadata in (('gnm_cuda.so',owner),('gnm_tensor.so',extra)):
+                header=z.read(linux+so)[:20]
+                if not header.startswith(b'\x7fELF\x02\x01') or header[16:20]!=b'\x03\x00\x3e\x00':
+                    raise ValueError('Linux CUDA library is not ELF64 x86-64')
+                hashes[linux+so]=metadata['sha256']
         if top!='ComfyUI_GNM':
             abc=json.loads(z.read(prefix+'desktop/alembic/runtime.json'))
             if abc.get('abi')!=1: raise ValueError('Alembic ABI mismatch')

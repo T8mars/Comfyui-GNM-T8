@@ -283,7 +283,7 @@ class Updates:
             self.switches = []
             restore = owner is not None and not owner_gone and owner.winfo_exists()
             if restore:
-                owner.unbind("<Destroy>", binding)
+                ui.unbind_one(owner, "<Destroy>", binding)
             if self.studio.closing:
                 return
             if restore:

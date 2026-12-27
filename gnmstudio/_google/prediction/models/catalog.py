@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -18,34 +18,34 @@
 import abc
 from collections.abc import Mapping
 import dataclasses
-import enum
+from ...._compat import StrEnum
 
 from ... import gnm_specs
 from ...shape import gnm_shape_specs
 
 
-class PredictionTask(enum.StrEnum):
+class PredictionTask(StrEnum):
   """Prediction model task family."""
 
   LANDMARKS = 'landmarks'
   GMR = 'gmr'
 
 
-class ModelFormat(enum.StrEnum):
+class ModelFormat(StrEnum):
   """Serialized model artifact format."""
 
   SAVED_MODEL = 'saved_model'
   TFLITE = 'tflite'
 
 
-class LandmarkModelPreset(enum.StrEnum):
+class LandmarkModelPreset(StrEnum):
   """Publicly supported landmark detector model presets."""
 
   VIT_LARGE = 'vit_large'
   EDGE_XXS = 'edge_xxs'
 
 
-class GMRModelPreset(enum.StrEnum):
+class GMRModelPreset(StrEnum):
   """Publicly supported 3D GMR mesh regressor model presets."""
 
   VIT_LARGE = 'vit_large'

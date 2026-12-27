@@ -12,6 +12,7 @@ import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
 
+from gnmstudio._files import is_junction
 from desktop import components as ui
 from desktop import workflow as wf
 
@@ -136,7 +137,7 @@ def scan(directory, stopped):
             if child.name.startswith(".gnm-"):
                 continue
             try:
-                if not child.is_dir(follow_symlinks=False) or child.is_junction():
+                if not child.is_dir(follow_symlinks=False) or is_junction(child):
                     continue
                 path = Path(child.path) / "scene.json"
                 if path.is_symlink() or not path.is_file():

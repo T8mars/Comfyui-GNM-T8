@@ -28,6 +28,15 @@ import urllib.request
 import uuid
 
 
+# The host can run this script with -I and only the installed node pack.
+# Do not put the developer's engine directory on the host import path.
+def stream_sha256(file):
+    h = hashlib.sha256()
+    for block in iter(lambda: file.read(1024 * 1024), b""):
+        h.update(block)
+    return h.hexdigest()
+
+
 ROOT = Path(__file__).resolve().parents[1]
 HOST_DIRS = ("alembic_db", "api_server", "app", "blueprints", "comfy", "comfy_api",
              "comfy_api_nodes", "comfy_config", "comfy_execution", "comfy_extras", "middleware", "utils")
@@ -157,7 +166,7 @@ def prepare(args, run):
     for path in sorted(plugin.rglob("*")):
         if path.is_file():
             with path.open("rb") as file:
-                manifest[path.relative_to(plugin).as_posix()] = hashlib.file_digest(file, "sha256").hexdigest()
+                manifest[path.relative_to(plugin).as_posix()] = stream_sha256(file)
     (run / "plugin-sha256.json").write_text(json.dumps(manifest, indent=2), "utf8")
     versions = {"python": sys.version.split()[0], "ComfyUI_GNM": package_version(plugin),
                 "gnmstudio": package_version(plugin / "gnmstudio")}
@@ -549,7 +558,7 @@ def check_metadata(root, expected=(".png", ".glb", ".mp4")):
                     part, = [v for v in manifest["parts"] if v["file"] == path.name]
                     assert manifest["format"] == "glTF 2.0" and manifest["extension"]
                     with path.open("rb") as raw:
-                        assert hashlib.file_digest(raw, "sha256").hexdigest() == part["sha256"]
+                        assert stream_sha256(raw) == part["sha256"]
                     check_strings(manifest)
                     continue
         elif path.suffix == ".mp4":
@@ -1393,7 +1402,7 @@ def check_repair(c, device, review=False):
         assert meta["shot_repairs"][-1] == info and meta["source_start_seconds"] == 9.5
         assert re.fullmatch(r"[a-f0-9]{64}", meta["source_sample_sha256"])
         with (c.host / "input/performance.mp4").open("rb") as movie:
-            assert meta["source_content_sha256"] == hashlib.file_digest(movie, "sha256").hexdigest()
+            assert meta["source_content_sha256"] == stream_sha256(movie)
     for key in before:
         stop = 10 if key in ("times", "shots") else 5
         assert np.array_equal(after[key][:stop], before[key][:stop]), key
@@ -1497,7 +1506,7 @@ def check_animation(c, device, media):
                 assert head[:4] == b"glTF" and head[16:] == b"JSON"
                 info = json.loads(file.read(int.from_bytes(head[12:16], "little")))
                 with (directory / part["file"]).open("rb") as raw:
-                    assert hashlib.file_digest(raw, "sha256").hexdigest() == part["sha256"]
+                    assert stream_sha256(raw) == part["sha256"]
                 prim = info["meshes"][0]["primitives"][0]
                 size = info["accessors"][prim["attributes"]["POSITION"]]["count"]
                 assert size == 17821
@@ -1644,7 +1653,7 @@ def check_long_motion(c, path, count):
     folder = c.host / "output" / out["11"]["text"][0]
     data = json.loads((folder / "manifest.json").read_text("utf8"))
     with (folder / data["file"]).open("rb") as f:
-        assert hashlib.file_digest(f, "sha256").hexdigest() == data["sha256"]
+        assert stream_sha256(f) == data["sha256"]
     clock = data["clock"]
     assert data["frames"] == clock["frame_rows"] == count and data["channels"] == 11
     assert clock["segments"] == math.ceil(count / 450)

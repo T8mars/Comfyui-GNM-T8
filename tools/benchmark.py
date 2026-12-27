@@ -8,7 +8,6 @@ from __future__ import annotations
 import argparse
 import ctypes as ct
 from ctypes import wintypes
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -21,6 +20,7 @@ import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from desktop.workflow import Media
+from gnmstudio._files import file_digest
 from gnmstudio import api, assets
 
 
@@ -171,7 +171,7 @@ def measure(args):
         fingerprint=media.video_content_hash
     else:
         with args.input.open('rb') as stream:
-            fingerprint=hashlib.file_digest(stream,'sha256').hexdigest()
+            fingerprint=file_digest(stream,'sha256').hexdigest()
     out=args.output
     out.mkdir(parents=True,exist_ok=False)
     report=dict(source_sha256=fingerprint,device=args.device,threads=args.threads,quality=args.quality,

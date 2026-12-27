@@ -244,12 +244,14 @@ def output_snapshot(path, *, check=None):
             raise ValueError("输出目录中存在非常规文件。")
         return info.st_size, info.st_mtime_ns, info.st_ino, assets.file_revision(file, info)
 
+    is_junction = host.core_module("_files").is_junction
+
     def inventory(directory):
         with os.scandir(directory) as entries:
             for index, item in enumerate(entries):
                 if check is not None and index % 32 == 0:
                     check()
-                if item.is_symlink() or getattr(item, "is_junction", lambda: False)():
+                if item.is_symlink() or is_junction(item):
                     raise ValueError("输出目录内包含链接。")
                 if item.is_dir(follow_symlinks=False):
                     yield from inventory(item.path)
@@ -257,7 +259,7 @@ def output_snapshot(path, *, check=None):
                     info = item.stat(follow_symlinks=False)
                     yield os.path.relpath(item.path, path), revision(item.path, info)
 
-    if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
+    if path.is_symlink() or is_junction(path):
         raise ValueError("输出路径为链接。")
     # On filesystems without an independent change clock, file_revision
     # verifies the contents. Allow that read to be interrupted too.

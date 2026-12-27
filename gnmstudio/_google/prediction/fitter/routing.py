@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: relative imports and static annotation parsing, 2026-12-26.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), relative imports and static annotation parsing, 2026-12-26.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -21,7 +21,8 @@ import enum
 import functools
 import sys
 import types
-from typing import Any, ClassVar, Final, Generic, Self, TypeAlias, TypeVar, Union, get_args, get_origin, overload
+from typing import Any, ClassVar, Final, Generic, TypeAlias, TypeVar, Union, get_args, get_origin, overload
+from ...._compat import Self
 from ...prediction.fitter import pytree
 import immutabledict
 import jax

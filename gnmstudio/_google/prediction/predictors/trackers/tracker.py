@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -20,7 +20,8 @@ from collections.abc import Sequence
 import dataclasses
 import enum
 import functools
-from typing import Self, TypeAlias
+from typing import TypeAlias
+from ....._compat import Self
 
 from ....prediction.predictors.core import npz_io
 from ....prediction.predictors.detectors import detector as detector_module

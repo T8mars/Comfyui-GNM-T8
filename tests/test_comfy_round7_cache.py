@@ -7,6 +7,11 @@ import sys
 import tempfile
 import types
 import unittest
+
+if __package__:
+    from ._contexts import TestCase
+else:
+    from _contexts import TestCase
 from pathlib import Path
 from unittest.mock import patch
 
@@ -14,7 +19,7 @@ from ComfyUI_GNM import cache, host, nodes
 from gnmstudio import aux_assets
 
 
-class QueueIntegrity(unittest.TestCase):
+class QueueIntegrity(TestCase):
     def setUp(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.root = root

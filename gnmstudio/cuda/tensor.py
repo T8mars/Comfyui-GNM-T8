@@ -4,12 +4,12 @@ from __future__ import annotations
 import ctypes as ct
 from dataclasses import dataclass
 from functools import lru_cache
-import json
 from pathlib import Path
 
 import numpy as np
 
 from . import CudaBackend, _bind_fp32, _CudaFailure
+from ._native import verified_library
 from .. import assets
 
 # Applied to raw GMR outputs, before pooling head identity or converting
@@ -50,18 +50,11 @@ def _check_tensor(code):
 
 @lru_cache(maxsize=1)
 def _load_library():
-    folder = Path(__file__).parent
-    manifest = json.loads((folder / 'tensor_runtime.json').read_text('ascii'))
-    dll = folder / 'gnm_tensor.dll'
-    # The optional extension shares only the verified ABI 4 device allocation.
-    # Pin the exact pair, including the owner DLL, before passing its context.
-    if (not isinstance(manifest, dict) or manifest.get('abi') != 2 or
-            manifest.get('fp32_graph_abi') != 1 or
-            manifest.get('fp32_abi') != 4 or manifest.get('target') != 'sm_120' or
-            manifest.get('sha256') != assets.digest(assets.signature(dll)) or
-            manifest.get('fp32_sha256') != assets.digest(assets.signature(folder / 'gnm_cuda.dll'))):
-        raise _Unavailable('Tensor Core 组件与当前 FP32 库不匹配')
-    lib = _bind_fp32(ct.CDLL(str(dll)))
+    # Tensor Core receives ABI 4 contexts, so verify both files as one pair.
+    try:
+        lib = _bind_fp32(verified_library(tensor=True))
+    except RuntimeError as exc:
+        raise _Unavailable('Tensor Core 组件缺失或与当前 FP32 库不匹配') from exc
     ptr, size, integer = ct.c_void_p, ct.c_size_t, ct.c_int
     lib.gnm_tensor_supported.argtypes = []
     lib.gnm_tensor_create_v2.argtypes = [ct.POINTER(ptr), ptr, size, integer, ptr, integer, integer]

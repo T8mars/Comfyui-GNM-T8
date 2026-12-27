@@ -134,6 +134,8 @@ class Distribution(unittest.TestCase):
         from zipfile import ZipFile
         self.assertEqual(quality.LOCK, prepare_render.LOCK)
         self.assertEqual(quality.LOCK, verify_archive.RENDER_LOCK)
+        self.assertEqual(quality.LOCK_310, prepare_render.LOCK_310)
+        self.assertNotEqual(quality.LOCK, quality.LOCK_310)
         invalid = self.build/"forged"
         invalid.mkdir(parents=True)
         (invalid/"manifest.json").write_bytes(b'{"wheels":{},"files":{}}')
@@ -152,7 +154,17 @@ class Distribution(unittest.TestCase):
             manifest = (quality.runtime()/"manifest.json").read_bytes()
             with ZipFile(self.build/"partial.zip","w") as z:
                 z.writestr(path,manifest)
-                with self.assertRaisesRegex(ValueError,"incomplete isolated"):
+                # Only the Python 3.12 renderer may ship in the offline archive.
+                if sys.version_info[:2] == (3, 10):
+                    self.assertEqual(hashlib.sha256(manifest).hexdigest(), quality.LOCK_310)
+                    prepare_render.verify(quality.runtime(), version="3.10")
+                    with self.assertRaisesRegex(ValueError, "reviewed release"):
+                        prepare_render.verify(quality.runtime())
+                    reason = "lock mismatch"
+                else:
+                    self.assertEqual(hashlib.sha256(manifest).hexdigest(), quality.LOCK)
+                    reason = "incomplete isolated"
+                with self.assertRaisesRegex(ValueError, reason):
                     verify_archive.render_hashes(z,z.namelist(),prefix,True)
 
     def test_manifest_scope(self):

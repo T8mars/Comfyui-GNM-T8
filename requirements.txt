@@ -2,7 +2,9 @@ numpy>=1.26
 scipy>=1.12
 pillow>=10.4
 opencv-python-headless>=4.10
-ai-edge-litert>=2.5.0
+ai-edge-litert>=2.4.1
+typing_extensions>=4.8; python_version < '3.12'
+backports.strenum>=1.2.8; python_version < '3.11'
 absl-py
 etils[epath,enp]
 immutabledict

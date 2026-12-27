@@ -4,9 +4,9 @@ using System.Diagnostics;
 using System.Windows.Forms;
 using System.Reflection;
 [assembly:AssemblyTitle("GNM Studio")]
-[assembly:AssemblyVersion("1.7.0.0")]
+[assembly:AssemblyVersion("1.8.0.0")]
 [assembly:AssemblyProduct("GNM Studio")]
-[assembly:AssemblyFileVersion("1.7.0.0")]
+[assembly:AssemblyFileVersion("1.8.0.0")]
 class App {
     [STAThread] static void Main(string[] args) {
         try {

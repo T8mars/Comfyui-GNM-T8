@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,7 +17,8 @@
 
 from collections.abc import Callable, Mapping, Sequence
 import dataclasses
-from typing import Final, Never, Self, TypeAlias, TypeVar, cast, dataclass_transform, overload
+from typing import Final, TypeAlias, TypeVar, cast, overload
+from ...._compat import Never, Self, dataclass_transform
 import jax
 import jaxtyping as jt
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 import ctypes as ct
 from functools import lru_cache
 import hashlib
-import json
 import mmap
 import os
 from pathlib import Path
@@ -15,6 +14,7 @@ import numpy as np
 from .. import assets
 from .._google.prediction.predictors.backends.base import InferenceBackend
 from .graph import Plan, schema, signatures
+from ._native import verified_library
 
 
 # Only these two GMR command streams were audited for intermediate tensor
@@ -27,18 +27,12 @@ _FUSED_PLANS = {
 
 
 class _CudaFailure(RuntimeError):
-    """A native dispatch failure eligible for one retry on the stock DLL."""
+    """A native dispatch failure eligible for one retry on the stock library."""
 
 
 @lru_cache(maxsize=1)
 def _library():
-    if os.name!='nt' or ct.sizeof(ct.c_void_p)!=8:
-        raise RuntimeError("内置 CUDA 计算库需要 Windows x64")
-    path=Path(__file__).with_name('gnm_cuda.dll')
-    desc=json.loads(path.with_name('runtime.json').read_text('ascii'))
-    if desc.get('abi')!=4 or assets.digest(assets.signature(path))!=desc.get('sha256'):
-        raise RuntimeError("CUDA 组件不完整，请重新解压发行包")
-    return _bind_fp32(ct.CDLL(str(path)))
+    return _bind_fp32(verified_library())
 
 
 def _bind_fp32(lib):
@@ -55,7 +49,12 @@ def _bind_fp32(lib):
 
 def _check(lib,code):
     if code:
-        raise _CudaFailure(f"CUDA FP32 执行失败 ({code}) "+lib.gnm_error(code).decode('ascii','replace'))
+        detail = (lib.gnm_error(code) or b"unknown error").decode("ascii", "replace")
+        if code in (35, 100, 803, 804):
+            detail += "。请检查 NVIDIA 驱动及当前进程可见的 GPU。使用容器时请向容器开放 GPU。"
+        elif code in (209, 218, 222):
+            detail += "。请检查显卡计算能力与驱动版本是否支持随包的 CUDA 内核。"
+        raise _CudaFailure(f"CUDA FP32 执行失败 ({code}) {detail}")
 
 
 class CudaBackend(InferenceBackend):
@@ -125,7 +124,7 @@ class CudaBackend(InferenceBackend):
         self.capacity=0
 
     def _use_stock(self):
-        # Free via the owner that allocated this context, never the other DLL.
+        # Free via the owner that allocated this context, never the other library.
         self._clear()
         if self.fused_graph:
             self.fused_graph=False

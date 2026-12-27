@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -151,7 +152,7 @@ def main():
         if plugin.exists():
             archive=run/('saved-before-'+stage)
             if (plugin.resolve()!=run/'host/custom_nodes/ComfyUI_GNM' or
-                plugin.is_symlink() or plugin.is_junction() or archive.exists() or
+                plugin.is_symlink() or (getattr(plugin.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT) or archive.exists() or
                 archive.resolve().parent!=run or run.parent!=target):
                 raise ValueError('Unexpected temporary installation path')
             # Keep both test copies. No data or installed package is deleted.

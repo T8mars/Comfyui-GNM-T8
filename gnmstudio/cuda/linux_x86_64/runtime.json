@@ -1,0 +1,16 @@
+{
+  "abi": 4,
+  "sha256": "62f8b4e136b20eec5c7fb9b33a983ee08feb855eebd6b84ccaab4e3a032c39ac",
+  "targets": [
+    "sm_75",
+    "sm_80",
+    "sm_86",
+    "sm_89",
+    "sm_90",
+    "sm_100",
+    "sm_120",
+    "compute_80"
+  ],
+  "source_sha256": "e8a03d3bf3708be6d6ee59d749169361b405f737f8ea2dc07021de5ca697cbee",
+  "cuda": "12.8"
+}

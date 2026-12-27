@@ -6,6 +6,7 @@ not source images, so it does not require the GLR or GMR interpreters.
 from __future__ import annotations
 
 from collections import OrderedDict
+from contextlib import closing
 from copy import copy, deepcopy
 from dataclasses import replace
 from functools import partial
@@ -198,6 +199,16 @@ def refine(head, take: Take, steps=250, progress=None, *, session=None, fast_vid
     A progress callback can cancel by raising an exception. No partially updated
     Take escapes the call, and the caller retains the original coarse prediction.
     """
+    # Keep observations dynamic even for a single call. JAX 0.6 can otherwise
+    # fold their values into the compiled graph, changing FP32 rounding over
+    # hundreds of optimization steps compared with the session path.
+    if session is None:
+        with closing(FitSession()) as standalone:
+            return _refine(head, take, steps, progress, standalone, fast_video)
+    return _refine(head, take, steps, progress, session, fast_video)
+
+
+def _refine(head, take, steps, progress, session, fast_video):
     started = perf_counter()
     if isinstance(steps, bool) or not isinstance(steps, Integral) or steps < 1:
         raise ValueError("精修步数必须是正整数")
@@ -232,8 +243,7 @@ def refine(head, take: Take, steps=250, progress=None, *, session=None, fast_vid
         gnm_loader.register_fitter_vertex_groups(head)
     landmark_head = copy(head)
     landmark_head.prune_vertices(indices)
-    if session is not None and any(x is not None and x[0] is not head
-                                   for x in (session.model, session.compact)):
+    if any(x is not None and x[0] is not head for x in (session.model, session.compact)):
         session.close()
     def use_compact(ids):
         return bool(fast_video and take.mode=="video" and len(ids)>1)
@@ -241,22 +251,20 @@ def refine(head, take: Take, steps=250, progress=None, *, session=None, fast_vid
     if compact:
         from .fit_video import prepare
         layout = indices.astype('<i4').tobytes()
-        if session is not None and session.compact is not None and session.compact[1]==layout:
+        if session.compact is not None and session.compact[1]==layout:
             _, _, reduced = session.compact
         else:
             if progress:
                 progress(0, total, "视频精修加速 · 准备约束顶点与完整表情基底")
             reduced = prepare(head, indices)
-            if session is not None:
-                session.compact = (head, layout, reduced)
+            session.compact = (head, layout, reduced)
     if not all(use_compact(ids) for ids in groups):
-        if session is not None and session.model is not None:
+        if session.model is not None:
             _, jax_head, full_losses = session.model
         else:
             jax_head = gnm_jax.GNM.from_gnm(head)
             full_losses = face_losses.build_face_loss(gnm_np=head)
-            if session is not None:
-                session.model = (head, jax_head, full_losses)
+            session.model = (head, jax_head, full_losses)
         full_predict = partial(forward.landmark_fitting_forward, gnm_jnp=jax_head)
     out = deepcopy(take)
     report = {"backend": jax.default_backend(), "steps": steps, "segments": [],
@@ -292,11 +300,9 @@ def refine(head, take: Take, steps=250, progress=None, *, session=None, fast_vid
         if progress:
             progress(done, total, f"{prefix} · PnP 对齐 ({len(ids)} 帧)")
         obs, params = _observations(head, take, ids, indices, kind)
-        adapter = None
-        if session is not None:
-            key = (kind.value, steps, len(ids), bool(take.meta.get("camera_calibrated")),
-                   layout if accelerated else None)
-            adapter = session.adapter(key)
+        key = (kind.value, steps, len(ids), bool(take.meta.get("camera_calibrated")),
+               layout if accelerated else None)
+        adapter = session.adapter(key)
         fitter = first_order_fitter.FirstOrderFitter(
             stages=stages, forward_fn=predict, losses=losses, logger=ProgressLogger(), step_adapter=adapter,
         )

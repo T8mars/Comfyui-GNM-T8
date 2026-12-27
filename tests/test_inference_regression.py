@@ -23,6 +23,21 @@ def observation(x=30., shift=0., sigma=1.):
 
 
 class TrackingChecks(TestCase):
+    def test_crop_grid_is_idempotent_and_fixed_manual_box_stays_exact(self):
+        coords = np.array([-2.5, 1.5, 23.5, 54.5], 'f') / 32
+        raw = coords.copy()
+        aligned = api._crop_grid(coords)
+        np.testing.assert_array_equal(aligned * 32, [-3, 1, 23, 54])
+        np.testing.assert_array_equal(api._crop_grid(aligned), aligned)
+        np.testing.assert_array_equal(raw, coords)
+        self.assertLessEqual(np.max(np.abs(raw-aligned)), 1 / 64)
+        engine = api.Engine('missing', portable_crops=True)
+        self.addCleanup(engine.close)
+        box = np.array([1.291, 3.012, 57.113, 48.905], 'f')
+        t = engine.track([np.zeros((64, 64, 3), np.uint8)], box=box, manual=True)
+        np.testing.assert_array_equal(t.boxes[0], box)
+        self.assertNotIn('portable_crops', t.source)
+
     def test_review_keeps_anchor_and_rejects_implausible_observations(self):
         t = api.blank(1, 128, 128)
         t.boxes[0], t.points[0], t.sigmas[0] = observation()
@@ -96,6 +111,27 @@ class ModelChecks(TestCase):
         self.engine = api.Engine(MODELS)
         self.addCleanup(self.engine.close)
         self.t = api.load_take(SAMPLE/'original.npz').slice(0,6)
+
+    def test_portable_crops_persist_without_quantizing_landmarks(self):
+        self.assertFalse(self.engine.portable_crops)
+        frame = wf.read_image(SAMPLE / 'portrait.jpg')
+        engine = api.Engine(MODELS, device='cpu', portable_crops=True, threads=2)
+        self.addCleanup(engine.close)
+        track = engine.track([frame, frame], mode='video')
+        self.assertTrue(track.valid.all())
+        self.assertIs(track.source['portable_crops'], True)
+        np.testing.assert_array_equal(track.boxes, api._crop_grid(track.boxes))
+        self.assertFalse(np.array_equal(track.points, api._crop_grid(track.points)))
+        direct = api._measure(engine._get('small'), frame, track.boxes[0])
+        np.testing.assert_array_equal(direct[1], track.points[1])
+        np.testing.assert_array_equal(api._crop_grid(direct[0]), track.boxes[1])
+        result = engine.predict([frame, frame], track)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'portable.npz'
+            api.save_take(path, result)
+            reopened = api.load_take(path)
+            self.assertIs(reopened.meta['portable_crops'], True)
+            np.testing.assert_array_equal(reopened.points, result.points)
 
     def test_use_explicit_verified_model_in_mixed_version_directory(self):
         image = wf.read_image(SAMPLE/'portrait.jpg')

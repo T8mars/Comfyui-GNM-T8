@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,7 +16,8 @@
 """Landmark correspondence definitions and file loading utilities."""
 
 import io
-from typing import Protocol, Self, runtime_checkable
+from typing import Protocol, runtime_checkable
+from ...._compat import Self
 
 from etils import epath
 from ...prediction.fitter import pytree

@@ -615,7 +615,7 @@ class DepthRigTests(unittest.TestCase):
         from desktop.workflow import Media
         t = body_capture.analyze(MOVIE, self.model, self.base, first=1, last=4)
         with MOVIE.open("rb") as f:
-            self.assertEqual(t.meta["source_content_sha256"], hashlib.file_digest(f, "sha256").hexdigest())
+            self.assertEqual(t.meta["source_content_sha256"], hashlib.sha256(f.read()).hexdigest())
         tracker = body_capture.Tracker()
         clip = Media([MOVIE])
         try:

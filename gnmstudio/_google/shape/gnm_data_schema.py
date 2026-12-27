@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,11 +16,11 @@
 """GNM data schema."""
 
 from collections.abc import Mapping, MutableMapping
-import enum
+from ..._compat import StrEnum
 from typing import Any
 
 
-class JointRotationFrame(enum.StrEnum):
+class JointRotationFrame(StrEnum):
   """Coordinate frame in which GNM joint rotations are expressed."""
 
   WORLD_ALIGNED = 'world_aligned'

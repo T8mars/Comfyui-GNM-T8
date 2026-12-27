@@ -41,7 +41,7 @@ def verify_weights(directory):
         if path.stat().st_size != size:
             raise ValueError("Unexpected file size for " + remote)
         with path.open("rb") as f:
-            if hashlib.file_digest(f, "sha256").hexdigest() != sha:
+            if queue.stream_sha256(f) != sha:
                 raise ValueError("Unexpected SHA-256 for " + remote)
         verified[name] = dict(source=remote, size=size, sha256=sha)
     return verified

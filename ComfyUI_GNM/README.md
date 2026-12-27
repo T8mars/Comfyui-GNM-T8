@@ -1,10 +1,10 @@
-# ComfyUI_GNM 1.7.0 · 本地节点
+# ComfyUI_GNM 1.8.0 · 本地节点
 
 **By:T8star**　[节点下载与更新](https://github.com/T8mars/Comfyui-GNM-T8/releases/latest) · [模型与 SHA-256](https://huggingface.co/t8star/GNM-Comfy/tree/main) · [项目说明](https://github.com/T8mars/Comfyui-GNM-T8)
 
 用一张人物照片保存头型与表情，从视频提取表演，再把控制图、遮罩或网格交给 ComfyUI。节点直接使用宿主 Python。发布包里的 `gnmstudio` 包含本地计算代码，不需要启动桌面整合包、后台服务或浏览器。可与其他工具共用只读模型目录。
 
-1.7.0 保留 16 个节点、8 套示例和全部原有设备选项，默认仍为 auto。节点包不附模型权重或 Python 运行环境。升级前请保留旧目录及其中的 YuNet 文件，按下文迁移后重新启动宿主。将 Load Assets 的 report 接到 Preview Any 核对节点版本和权重状态。
+1.8.0 保留 16 个节点、8 套示例和全部原有设备选项，默认仍为 auto。节点包不附模型权重或 Python 运行环境。升级前请保留旧目录及其中的 YuNet 文件，按下文迁移后重新启动宿主。将 Load Assets 的 report 接到 Preview Any 核对节点版本和权重状态。
 
 ## 1.7.0 工作流变化
 
@@ -19,7 +19,7 @@
 
 [Comfy Registry](https://registry.comfy.org/nodes/gnm-t8) 的包 ID 是 `gnm-t8`，发布者 ID 是 `t8star`。在 ComfyUI 的节点管理器搜索 `gnm-t8`，核对发布者后安装并重启。已配置 Comfy CLI 的用户也可执行 `comfy node install gnm-t8`。如平台仍在审核或 Manager 暂未同步，可先用下方 ZIP。
 
-- **环境**　Python 3.12 起，已在 Windows x64 的 3.12、3.13 上验证。核心代码使用 Python 3.12 的类型参数语法。旧环境请保留，另用兼容版本的宿主。
+- **环境**　Python 3.10 起，须有与系统和解释器匹配的 LiteRT 发行包。3.10 使用 `ai-edge-litert 2.4.1` 和条件依赖 `typing_extensions`、`backports.strenum`。若出现上游的 Python 3.10 停止支持预告，可用下方实测命令检查本次推理。建议新环境优先使用 3.12。
 - **目录**　Manager 目录名通常为 `gnm-t8`，使用根目录入口，子目录 `ComfyUI_GNM` 和 `gnmstudio` 需同时保留。下文命令里的安装目录按实际位置替换。可选渲染清单在 `ComfyUI_GNM/requirements-render.txt`，根目录有精修清单。
 - **示例**　8 套工作流位于 `example_workflows`，练习文件位于 `examples/Workflow-Media/素材`。加载 08 前先执行 07。请在素材输入节点重新选择本地文件。
 - **升级**　通过原安装渠道更新。由手动安装改为 Manager 管理时，退出宿主，将原有插件目录移出 `custom_nodes` 并备份。若旧版有内置辅助模型，按下方说明迁移。保留外部模型和输出。
@@ -40,6 +40,32 @@
 5. 将 `example_workflows\01_Portrait.json` 拖入画布，替换照片，执行一次。结果保存在宿主输出目录的 `GNM` 子目录。工作流中的示例文件名需要换成自己的素材。
 
 **可选渲染加速**　长片或频繁渲染可在隔离副本内按同样步骤评估 `requirements-render.txt`。Numba 会在首次渲染时编译 CPU 代码，首帧可能更慢，之后同一进程可重复使用。不安装仍可使用 NumPy 渲染。若 pip 检查提示会改动宿主的 NumPy 或其他共享依赖，请先保留当前环境，另建副本验证。
+
+### Linux x86_64 使用 CUDA
+
+在已激活 ComfyUI 环境的终端切换到安装目录。手动包通常为 `custom_nodes/ComfyUI_GNM`，Manager 版为 `custom_nodes/gnm-t8`。Git 安装进入仓库根目录。下面以手动包为例。
+
+```bash
+cd /path/to/ComfyUI/custom_nodes/ComfyUI_GNM
+python -V
+python -m pip install --dry-run -r requirements.txt
+# 核对预览，确保不会替换宿主已有的 PyTorch 或其他插件依赖
+python -m pip install -r requirements.txt
+python -m pip check
+nvidia-smi
+python -m gnmstudio.cuda
+python -m gnmstudio.cuda --models ../../models/gnm --device cuda
+```
+
+最后一条命令使用随包样片，模型根目录下应有 `v4_0` 和 `opencv/yunet`，即基础模型组。共用模型时替换为实际根目录。成功结果应显示 `"prediction": "CUDA FP32"` 和 `"valid_frames": 1`。在预测命令末尾加 `--compare-cpu`，会在释放 GPU 模型后重算一次 CPU 参考，打印头型、表情、旋转、平移、内参、关键点与人脸框的最大绝对差。各项单位不同，数值仅用于同一张图、同一项的对照。没有模型时可先运行 `python -m gnmstudio.cuda --library-only`，该项只检查库的校验值和导出接口。
+
+重启 ComfyUI，在示例 01 的 `GNM Load Assets` 选择 `device=cuda`。`auto` 和 `cpu` 保留 CPU 基准，`gpu` 调用实验性 WebGPU。GPU 只负责支持的运算，定位、跟踪、网格和精修分别有自己的执行路径。
+
+同一张图跨系统重算时，反复裁剪可能放大 LiteRT 定位的微小差异。可在连接到 Detect & Track 或 Analyze Video 的 `GNM Load Assets` 上启用 `portable_crops`，Studio 端在「模型与设置」开启「跨平台裁剪」。两端重新跟踪后，自动人脸框会对齐到 1/32 像素，原始关键点和手动固定框保持原精度。开关默认关闭，命令行测试可加 `--portable-crops`。不同解码器、舍入边界和硬件仍可能造成差异，需要相同表演参数时请用 `GNM Load Take` 载入同一份 NPZ。
+
+- 面向使用 glibc 的 Linux x86_64，构建环境为 Ubuntu 22.04、CUDA Toolkit 12.8，链接时使用 glibc 2.28 开发环境。建议使用 Ubuntu 22.04 或更新的兼容环境。系统和显卡驱动仍需符合对应 Python 依赖的要求。计算库自带静态 CUDA 运行时，使用宿主 NVIDIA 驱动。运行时不用安装 nvcc，无需调整 PyTorch 或手动复制 Windows DLL。
+- FP32 包含 SM 7.5、8.0、8.6、8.9、9.0、10.0、12.0 的内核和 compute_80 PTX。`tensor` 和 `tensor_exact` 仅为 SM 12.0 提供可选加速，其他设备请先用 `cuda`。架构列表表示编译目标，实际测试范围见验收报告。
+- 驱动不可见时检查容器的 GPU 授权、`libcuda.so.1` 和 `CUDA_VISIBLE_DEVICES`。缺库、摘要不匹配时重新完整解压同版节点包，保留 `gnmstudio/cuda/linux_x86_64`。挂载点禁止执行时移到允许加载动态库的目录。无 NVIDIA 设备可选择 `cpu`。
 
 ## 模型目录
 
@@ -186,7 +212,7 @@ $tool = ".\ComfyUI\custom_nodes\ComfyUI_GNM\gnmstudio\aux_assets.py"
 
 ## Tensor Core 三维预测
 
-1. Windows x64 配合兼容的 NVIDIA 驱动使用。Tensor Core 扩展目标为 `sm_120`。保持宿主现有 Python、PyTorch 与 CUDA 环境。先在 05 的分析用 Load Assets 中选择 `device=cuda` 生成 FP32 对照，保持相同素材、裁剪、阈值、定位方式与选段。
+1. Windows x64 或 Linux x86_64 配合兼容的 NVIDIA 驱动使用。Tensor Core 扩展目标为 `sm_120`。保持宿主现有 Python、PyTorch 与 CUDA 环境。先在 05 的分析用 Load Assets 中选择 `device=cuda` 生成 FP32 对照，保持相同素材、裁剪、阈值、定位方式与选段。
 2. 将该节点的设备改为 `tensor` 后再次排队。该模式仅加速 GMR 三维预测。定位与大模型复核仍用 CUDA 档原有算法。运行中抽帧与 FP32 比较，超过精度限制会回退。抽查无法保证每帧完全一致，请按项目要求对照细微表情、视线和头部运动。
 3. 如需逐帧比对，选择 `tensor_exact`。该模式双算并保留 FP32 输出，耗时可能更长。只需 CUDA FP32 结果时直接选 `cuda`。Tensor Core 扩展不可用时可回退 CUDA FP32。若 CUDA 本身不可用，请选择 `auto` 或 `cpu`。
 4. 同一扩展还可在支持的设备上加快 CUDA FP32 的层归一化和转置，保留 FP32 运算顺序。报告中的 cuda_fused_graph 为 true 表示使用融合图，false 表示使用基础 CUDA 图。小画幅和短片不一定提速。要对照原版 CUDA，在 Load Assets 中选择 `cuda_base`，只替换本节点的 GMR 预测图，GLR 跟踪和复核保持不变。也可在单独测试进程启动前设置 `GNM_CUDA_FUSED=0`，无需修改系统环境。
@@ -194,7 +220,7 @@ $tool = ".\ComfyUI\custom_nodes\ComfyUI_GNM\gnmstudio\aux_assets.py"
 
 ## 内存和兼容性
 
-- `scope` 可选 all、track、predict、shape、mapper，分开加载可减少无关分支重算。quality 选 fast 对应小 GLR，选 quality 对应大 GLR，选 review 对应大模型复核。device 选 auto 或 cpu 使用 CPU 基准。Windows x64 的 cuda 需要兼容的 NVIDIA 驱动，使用独立 CUDA FP32 预测，支持部分定位运算与 CPU 协作，详情见 `tracking` 和 `tracking_acceleration`。`gpu` 为实验性 LiteRT WebGPU 路径，定位留在 CPU，三维预测交由 WebGPU。正式制作前可用相同素材与 CPU 对照。设备选择不影响 JAX 或网格渲染。
+- `scope` 可选 all、track、predict、shape、mapper，分开加载可减少无关分支重算。quality 选 fast 对应小 GLR，选 quality 对应大 GLR，选 review 对应大模型复核。device 选 auto 或 cpu 使用 CPU 基准。Windows x64 和 Linux x86_64 的 cuda 需要兼容的 NVIDIA 驱动，使用独立 CUDA FP32 预测，支持部分定位运算与 CPU 协作，详情见 `tracking` 和 `tracking_acceleration`。`gpu` 为实验性 LiteRT WebGPU 路径，定位留在 CPU，三维预测交由 WebGPU。正式制作前可用相同素材与 CPU 对照。设备选择不影响 JAX 或网格渲染。
 - `reuse` 在同一阶段复用模型，切换加载节点后会释放该阶段先前的权重。`low_memory` 每次完成后立即释放相应模型，适合与大模型混合排队。ComfyUI 的工作流结果还有独立缓存，因此完全相同的队列可能直接复用旧结果。要保留不同导出，请更改文件前缀并确认输出路径。
 - 若在文件管理器移走 GNM 保存目录、其中的文件或 Render Video 的临时 MP4，重新排队时会重建缺失的相应分支。宿主自身的 Save Video、Save Image、Save 3D Model 有独立缓存，另存请修改各自前缀。换模型后建议观察 Load Assets 报告并开启 verify，原位替换且恢复修改时间也会按系统变更记录复核。
 - 1080×1920、450 帧的单个 RGB float32 批次约占 10.43 GiB，输出和遮罩还需额外内存。对大批次，GNM 会在分配预览、选区或渲染输出前检查可用内存和交换空间。宿主拆帧发生得更早，用 02 时请在拆帧前截短片段，并先把变帧率素材转为恒帧率。需要保留原始逐帧时间戳时用 05。

@@ -1,7 +1,7 @@
 """Offline device comparison. Keep staged settings separate from the open project."""
 from __future__ import annotations
 
-import hashlib
+from gnmstudio._files import file_digest
 from pathlib import Path
 import tkinter as tk
 from tkinter import messagebox
@@ -18,7 +18,7 @@ def sample(path, progress, *, tensor=False):
     if path.stat().st_size != 1710662:
         raise ValueError("内置样片内容已更换。请从原始发行包恢复 First-Take/source.mp4。")
     with path.open("rb") as stream:
-        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        digest = file_digest(stream, "sha256").hexdigest()
     if digest != "75d87c26d254b01d97f1e5d3c313f2bf386da7d0c2dcc773fb77ab09ff2ed655":
         raise ValueError("内置样片内容已更换。为便于比较，请从原始发行包恢复 First-Take/source.mp4。")
     media = wf.Media([path], progress=progress)

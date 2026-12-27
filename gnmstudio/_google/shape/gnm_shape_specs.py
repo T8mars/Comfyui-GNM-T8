@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,10 +15,10 @@
 
 """GNM shape specifications."""
 
-import enum
+from ..._compat import StrEnum
 
 
-class GNMShapeVersion(enum.StrEnum):
+class GNMShapeVersion(StrEnum):
   """Specifies full GNM shape version.
 
   Use ONLY to identify serialized data and for logging.
@@ -27,14 +27,14 @@ class GNMShapeVersion(enum.StrEnum):
   V4_0 = '4.0'
 
 
-class GNMShapeVariant(enum.StrEnum):
+class GNMShapeVariant(StrEnum):
   """Specifies the GNM shape variant."""
   BODY = 'body'
   HEAD = 'head'
   OPENXR_HEAD = 'openxr_head'
 
 
-class GNMBodyPart(enum.StrEnum):
+class GNMBodyPart(StrEnum):
   """Specifies the GNM body part."""
   BODY = 'body'
   HEAD = 'head'
@@ -47,7 +47,7 @@ GNM_SHAPE_VARIANT_TO_BODY_PART_MAP = {
 }
 
 
-class GNMRemoteSource(enum.StrEnum):
+class GNMRemoteSource(StrEnum):
   """Specifies the remote repository source for GNM shape models."""
   HTTP = 'http'
   HUGGING_FACE = 'huggingface'

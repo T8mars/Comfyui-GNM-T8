@@ -4,6 +4,7 @@ import argparse, hashlib, sys, os, shutil, tempfile, zipfile
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from gnmstudio import assets, aux_assets
+from gnmstudio._files import file_digest
 OUT=ROOT/'release'
 APP=OUT/'GNM-Studio'
 NODE=OUT/'ComfyUI_GNM'
@@ -13,6 +14,7 @@ DEMO=('scene.json','source.mp4','card.npz','take.npz','original.npz','role.npz',
 REGISTRY=('pyproject.toml','.comfyignore','.github/workflows/publish_action.yml','docs/gnm.png','docs/gnm-studio.png')
 PRACTICE=('练习说明.txt','素材/portrait.png','素材/audio-test.mp4','素材/performance.mp4',
           '素材/dual.mp4','素材/LICENSE.txt','素材/CREDITS.txt')
+LINUX_CUDA={'gnm_cuda.so','gnm_tensor.so','runtime.json','tensor_runtime.json'}
 EXT={'.md','.py','.cs','.txt','.json','.npy','.npz','.dll','.onnx','.cu','.cuh','.cpp','.ico'}
 IGNORE={'__pycache__','.git','.venv','.pytest_cache','.idea','.vscode','.codex','.aws','.agents'}
 BANNED={'roadmap.md','studio.json','diagnostics.txt','.env','direct_url.json','sitecustomize.py','usercustomize.py'}
@@ -21,6 +23,11 @@ def tree(folder,runtime=False):
     for p in sorted(folder.rglob('*')):
         if not p.is_file() or set(p.parts)&IGNORE or p.name.lower() in BANNED: continue
         if p.suffix.lower() in {'.log','.pyc','.pyo','.part','.nbc','.nbi','.tmp','.whl','.dmp','.pem','.key'}: continue
+        if not runtime and p.parent.name=='linux_x86_64':
+            if p.parent.parent.name!='cuda' or p.name not in LINUX_CUDA:
+                raise ValueError('Unexpected Linux CUDA file '+str(p))
+            yield p
+            continue
         if not runtime and folder.name=='desktop' and p.is_relative_to(folder/'examples'):
             if p.relative_to(folder).as_posix() in {'examples/Body-Atlas.png','examples/Body-Pose.json','examples/Body-Motion.mp4',
                                                      'examples/Body-Occlusion.mp4','examples/Body-Zoom.mp4'}:
@@ -91,7 +98,11 @@ def build(name,base,top,items):
         entries[key]=p
     if len({n.casefold() for n in entries})!=len(entries): raise ValueError('Case collision in '+name)
     if len(entries)<10: raise ValueError('Incomplete build '+name)
-    for rel in ('gnmstudio/cuda/gnm_cuda.dll','gnmstudio/cuda/runtime.json','gnmstudio/api.py',
+    linux = {top+'/gnmstudio/cuda/linux_x86_64/'+f for f in LINUX_CUDA}
+    if {k for k in entries if '/cuda/linux_x86_64/' in k} != (set() if top=='GNM-Studio' else linux):
+        raise ValueError('Missing or unexpected Linux CUDA payload in '+name)
+    for rel in ('gnmstudio/cuda/_native.py','gnmstudio/_compat.py','gnmstudio/_files.py',
+                'gnmstudio/cuda/gnm_cuda.dll','gnmstudio/cuda/runtime.json','gnmstudio/api.py',
                 'gnmstudio/cuda/gnm_tensor.dll','gnmstudio/cuda/tensor_runtime.json','gnmstudio/cuda/tensor.py',
                 'gnmstudio/cuda/tensor_kernels.cu','gnmstudio/cuda/kernels.cu','gnmstudio/cuda/exact_ops.cuh',
                 'gnmstudio/cuda/landmarks.py','gnmstudio/render_queue.py','gnmstudio/live_profile.py',
@@ -113,7 +124,7 @@ def build(name,base,top,items):
                 z.write(p,key,compress_type=typ)
         with zipfile.ZipFile(tmp) as z:
             if set(z.namelist())!=set(entries) or z.testzip() is not None: raise ValueError('ZIP verification failed '+name)
-        with open(tmp,'rb') as f: sha=hashlib.file_digest(f,'sha256').hexdigest()
+        with open(tmp,'rb') as f: sha=file_digest(f,'sha256').hexdigest()
         os.rename(tmp,dest)
         print('Verified',name,dest.stat().st_size,sha,flush=True)
     finally:

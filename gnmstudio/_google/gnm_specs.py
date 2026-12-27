@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,10 +15,10 @@
 
 """GNM ecosystem specifications."""
 
-import enum
+from .._compat import StrEnum
 
 
-class GNMMajorVersion(enum.StrEnum):
+class GNMMajorVersion(StrEnum):
   """Specifies GNM major version. Use for version-dependent behavior."""
   V3 = '3'
   V4 = '4'

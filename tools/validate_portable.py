@@ -7,7 +7,6 @@ and data directory must all belong to the same extracted product.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -68,6 +67,7 @@ def run(include_devices, report=None, *, tensor=False):
     import tempfile
     tempfile.tempdir = str(cache)
     from desktop import app, workflow
+    from gnmstudio._files import file_digest
     from gnmstudio import api
     import av, cv2, numpy, PIL, tkinter
     for mod in (app, workflow, api, av, cv2, numpy, PIL, tkinter):
@@ -96,7 +96,7 @@ def run(include_devices, report=None, *, tensor=False):
         raise SystemExit('No test was run')
     if report is not None:
         with (base/'bin/ffmpeg.exe').open('rb') as stream:
-            ffmpeg_sha = hashlib.file_digest(stream, 'sha256').hexdigest()
+            ffmpeg_sha = file_digest(stream, 'sha256').hexdigest()
         data = dict(python=sys.version.split()[0], isolated=bool(sys.flags.isolated), all_devices=include_devices, tensor=tensor,
                     modules={x.__name__: x.__version__ for x in (av, cv2, numpy, PIL)},
                     ffmpeg_sha256=ffmpeg_sha, seconds=round(perf_counter()-result.started, 4),

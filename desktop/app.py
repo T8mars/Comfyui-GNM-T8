@@ -1116,7 +1116,7 @@ class Studio:
             self.apply_cache()
             self.engine = self.api.Engine(c["model"], device=wf.DEVICES[c["device"]],
                                           quality=self.quality, threads=int(c["threads"]),
-                                          low_memory=c["low_memory"])
+                                          low_memory=c["low_memory"], portable_crops=c["portable_crops"])
         return self.engine
 
     def submit(self, text, work, done, retry=None, *, cancellable=True, publishes=False, on_abort=None):
@@ -1817,6 +1817,8 @@ class Studio:
         tc = meta.get("tensor_core")
         if isinstance(tc, dict):
             lines.append(self._tensor_summary(tc))
+        if meta.get("portable_crops") is True:
+            lines.append("跨平台裁剪  自动跟踪框按 1/32 像素对齐")
         review = meta.get("glr_review")
         if isinstance(review, dict):
             lines.append(f"大模型复核  {review.get('backend', '')}")
@@ -1893,6 +1895,9 @@ class Studio:
         else:
             model_key = self.api.fingerprint(self.cfg["model"], "small" if self.quality == "fast" else "large")
         revision.update(repr((start, stop, box, mode, backend, model_key)).encode("utf8"))
+        # Retain 1.7 cache keys when disabled. A manual box bypasses GLR.
+        if not fixed and self.cfg["portable_crops"]:
+            revision.update(b"portable-crops-1/32-v1")
         if getattr(source, "float_rgb", False) or getattr(source, "crop", None):
             revision.update(repr(("video_rgb", source.float_rgb, source.crop)).encode("ascii"))
         if mode == "video" and self.shot_cuts is not None:
@@ -3380,10 +3385,11 @@ class Studio:
         label(heading, "工作目录", size=12, bold=True).pack(side="left")
         button(heading, "软件更新", lambda: self.updates(pop), "accent", pady=2).pack(side="right")
         options = self.cfg if staged is None else staged
-        values = {key: tk.StringVar(pop, options[key]) for key in self.cfg if key != "low_memory"}
+        values = {key: tk.StringVar(pop, options[key]) for key in self.cfg if key not in ("low_memory", "portable_crops")}
         if staged is None:
             values["quality"].set(next(k for k, value in wf.QUALITIES.items() if value == self.quality))
         low_memory = tk.BooleanVar(pop, options["low_memory"])
+        portable_crops = tk.BooleanVar(pop, options["portable_crops"])
         def browse(var):
             path = filedialog.askdirectory(parent=pop, initialdir=var.get())
             if path:
@@ -3406,8 +3412,9 @@ class Studio:
             selectors[key].pack(side="left", padx=(0, 15))
         extras = tk.Frame(pop, bg=PANEL)
         extras.pack(fill="x", pady=4)
-        ttk.Checkbutton(extras, text="低内存模式，减少常驻模型及几何缓存",
-                        variable=low_memory).pack(side="left")
+        ttk.Checkbutton(extras, text="低内存模式", variable=low_memory).pack(side="left")
+        ttk.Checkbutton(extras, text="跨平台裁剪", variable=portable_crops,
+                        command=lambda: explain()).pack(side="left", padx=(16, 0))
         def ready():
             # A scheduled canvas update may have started while the modal
             # dialog was open. Never release an engine in use by the worker.
@@ -3420,7 +3427,8 @@ class Studio:
                 return
             from desktop import benchmark_ui
             pending = {k: v.get() for k, v in values.items()}
-            pending.update(low_memory=low_memory.get(), _pack=chosen.get(), _source=source.get())
+            pending.update(low_memory=low_memory.get(), portable_crops=portable_crops.get(),
+                           _pack=chosen.get(), _source=source.get())
             benchmark_ui.start(self, pop, pending, ROOT)
         button(extras, "本机测速…", benchmark, "accent", pady=3,
                hint="选用 Tensor Core 时对照 CUDA FP32，其他选项对比 CPU 和 CUDA。不自动更改设置。").pack(side="right")
@@ -3446,6 +3454,8 @@ class Studio:
                 detail += "\n需小、大 GLR。小模型锁定人脸框，大模型只复核关键点。"
             elif device in ("auto", "cpu"):
                 detail += "\n有 NVIDIA 显卡时，建议先用本机测速比较 CUDA。"
+            if portable_crops.get():
+                detail += "\n对齐跟踪框以减少跨系统差异。两端都要开启并重新跟踪。"
             note.set(detail)
         for key in ("device", "quality"):
             selectors[key].bind("<<ComboboxSelected>>", explain, add="+")
@@ -3467,6 +3477,7 @@ class Studio:
             cfg = {k: v.get().strip() for k, v in values.items()}
             try:
                 cfg["low_memory"] = low_memory.get()
+                cfg["portable_crops"] = portable_crops.get()
                 cfg["threads"] = int(cfg["threads"])
                 for key in ("model", "project", "output", "cache"):
                     if not cfg[key]:
@@ -3481,7 +3492,7 @@ class Studio:
                         self.test_writable(cfg[key])
                 quality_changed = wf.QUALITIES[cfg["quality"]] != self.quality
                 rebuild = quality_changed or any(cfg[k] != self.cfg[k] for k in (
-                    "model", "device", "threads", "low_memory", "cache"))
+                    "model", "device", "threads", "low_memory", "portable_crops", "cache"))
                 if rebuild and self.body_open():
                     raise ValueError("身体摆姿正在使用当前模型，请先关闭该窗口再修改计算设置")
                 wf.save_settings(cfg)

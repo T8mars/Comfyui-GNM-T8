@@ -54,7 +54,10 @@ def _timeline(path):
         f.seek(offset, 1)
         seconds = np.frombuffer(f.read(n * 4), dtype="<f4").astype(float)
         f.seek(0)
-        digest = hashlib.file_digest(f, "sha256").hexdigest()
+        hasher = hashlib.sha256()
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            hasher.update(block)
+        digest = hasher.hexdigest()
     if seconds[0] != 0 or not np.isfinite(seconds).all() or np.any(np.diff(seconds) <= 0):
         raise ValueError("时间戳异常")
     return seconds, interpolation, curves, digest

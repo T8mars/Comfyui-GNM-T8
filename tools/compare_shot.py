@@ -5,7 +5,6 @@ neither set of input arrays is modified. Indexing is 1-based in the CLI.
 """
 from __future__ import annotations
 import argparse
-from hashlib import file_digest
 import json
 from pathlib import Path
 import sys
@@ -16,6 +15,7 @@ import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from desktop import shot_fit
+from gnmstudio._files import file_digest
 from gnmstudio import api, takes
 from gnmstudio.repair import shot_bounds
 from tools.validate_portable import offline

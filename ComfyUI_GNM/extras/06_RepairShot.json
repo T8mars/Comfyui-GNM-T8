@@ -91,7 +91,7 @@
       ],
       "size": [
         320,
-        250
+        270
       ],
       "flags": {},
       "order": 1,
@@ -118,7 +118,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "auto",
@@ -127,6 +127,7 @@
         "fast",
         0,
         "reuse",
+        false,
         false
       ],
       "color": "#393647",
@@ -198,7 +199,7 @@
       "properties": {
         "Node name for S&R": "GNMAnalyzeVideo",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         2,
@@ -250,7 +251,7 @@
       "properties": {
         "Node name for S&R": "GNMSaveTake",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "dual_original",
@@ -268,7 +269,7 @@
       ],
       "size": [
         330,
-        255
+        270
       ],
       "flags": {},
       "order": 2,
@@ -294,7 +295,7 @@
       "properties": {
         "Node name for S&R": "GNMLoadAssets",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "auto",
@@ -303,6 +304,7 @@
         "fast",
         0,
         "low_memory",
+        false,
         false
       ],
       "color": "#393647",
@@ -361,7 +363,7 @@
       "properties": {
         "Node name for S&R": "GNMRenderVideo",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "overlay",
@@ -658,7 +660,7 @@
       "properties": {
         "Node name for S&R": "GNMAnalyzeVideo",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         2,
@@ -710,7 +712,7 @@
       "properties": {
         "Node name for S&R": "GNMSaveTake",
         "cnr_id": "gnm-t8",
-        "ver": "1.7.0"
+        "ver": "1.8.0"
       },
       "widgets_values": [
         "dual_corrected",

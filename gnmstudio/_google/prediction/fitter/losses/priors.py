@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,7 +16,7 @@
 """Prior regularization loss terms for GNM parameters."""
 
 from collections.abc import Mapping, Sequence
-from typing import Self
+from ....._compat import Self
 
 from ....prediction.fitter import pytree
 from ....prediction.fitter import reduce as reduce_module

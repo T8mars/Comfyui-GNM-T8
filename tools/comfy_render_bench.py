@@ -19,13 +19,13 @@ from unittest.mock import patch
 from contextlib import nullcontext
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from comfy_queue import isolate, ROOT
+from comfy_queue import isolate, ROOT, stream_sha256
 from comfy_queue_bench import load_reader
 
 
 def digest(path):
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        return stream_sha256(stream)
 
 
 def decode(path):

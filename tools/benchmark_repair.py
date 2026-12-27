@@ -5,7 +5,6 @@ The pipeline arm additionally validates, copies the rest of the take, and merges
 the result. The warm runs alternate order and compare all saved numeric arrays.
 """
 from __future__ import annotations
-from hashlib import file_digest
 import argparse
 import json
 from pathlib import Path
@@ -17,6 +16,7 @@ import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from desktop.workflow import Media
+from gnmstudio._files import file_digest
 from gnmstudio import api,repair,takes
 from tools.benchmark import Monitor
 

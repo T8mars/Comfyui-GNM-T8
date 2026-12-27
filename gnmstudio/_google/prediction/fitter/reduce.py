@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,7 +15,7 @@
 
 """Reduction operations with mask broadcasting and numerical safeguards."""
 
-import enum
+from ...._compat import StrEnum
 from typing import TypeAlias
 
 import jax.numpy as jnp
@@ -23,7 +23,7 @@ import jaxtyping as jt
 import typeguard
 
 
-class Reduction(enum.StrEnum):
+class Reduction(StrEnum):
   """Reduction strategy for loss and metric arrays."""
 
   NONE = "none"

@@ -1,10 +1,11 @@
-"""Read-only local verification for both GNM delivery manifests. Python 3.12+."""
+"""Read-only local verification for both GNM delivery manifests. Python 3.10+."""
 from __future__ import annotations
 
 import argparse
 import hashlib
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
+import stat
 import sys
 
 PACKAGES = {'GNM-Studio-Windows-x64.zip', 'GNM-Studio-Source.zip', 'ComfyUI_GNM.zip'}
@@ -43,7 +44,8 @@ def _local_file(root, name):
     file = root
     for part in path.parts:
         file = file / part
-        if file.is_symlink() or file.is_junction():
+        info = file.lstat()
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
             raise ValueError(f'请在原始解压目录核对，检测到链接 {name}')
     return file
 
@@ -75,7 +77,10 @@ def verify(root, archives_only=False, expected=None):
             print(f'正在核对 {i}/{count}  {name}', flush=True)
         try:
             with file.open('rb') as f:
-                if hashlib.file_digest(f, 'sha256').hexdigest() == digest:
+                h = hashlib.sha256()
+                for block in iter(lambda: f.read(1024 * 1024), b''):
+                    h.update(block)
+                if h.hexdigest() == digest:
                     continue
             print('内容已变化  '+name)
         except OSError:

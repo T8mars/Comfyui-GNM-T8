@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'gnmstudio/cuda'
@@ -40,6 +41,10 @@ def _compiler_env(work):
 
 
 def build(dest=SRC, *, work=None):
+    if sys.platform == "linux":
+        sys.path.insert(0, str(ROOT))
+        from tools.build_linux_cuda import build as linux_build, DEFAULT
+        return linux_build(DEFAULT if Path(dest).resolve() == SRC else dest, mode="tensor")
     compiler = shutil.which('nvcc')
     if os.name != 'nt' or not compiler:
         raise SystemExit('Requires Windows x64, MSVC and CUDA Toolkit 12.8.')

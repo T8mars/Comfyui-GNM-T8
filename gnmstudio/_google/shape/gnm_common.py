@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -23,10 +23,15 @@ import jaxtyping as jt
 import numpy as np
 import numpy.typing as npt
 
+from typing import TypeVar as _TypeVar
+
+ArrayT = _TypeVar("ArrayT", bound=Any)
+ScalarT = _TypeVar("ScalarT", bound=np.generic)
+
 _EPSILON = 1e-8
 
 
-def take[ArrayT: Any](
+def take(
     array: jt.Num[ArrayT, '...'],
     indices: jt.Int[ArrayT, '...'],
     axis: int = 0,
@@ -64,7 +69,7 @@ def take[ArrayT: Any](
     return xnp.take(array, indices, axis=axis)
 
 
-def eye[ArrayT: Any](
+def eye(
     size: int,
     dtype: Any,
     reference_array: jt.Float[ArrayT, '...'],
@@ -93,7 +98,7 @@ def eye[ArrayT: Any](
     return xnp.eye(size, dtype=dtype)
 
 
-def reshape_with_batch_dims[ArrayT: Any](
+def reshape_with_batch_dims(
     array: jt.Float[ArrayT, '...'],
     target_suffix: tuple[int, ...],
     reference_array: jt.Float[ArrayT, '...'],
@@ -129,7 +134,7 @@ def reshape_with_batch_dims[ArrayT: Any](
   return xnp.reshape(array, output_shape)
 
 
-def zeros_with_batch_dims[ArrayT: Any](
+def zeros_with_batch_dims(
     reference_array: jt.Float[ArrayT, '...'],
     num_reference_non_batch_dims: int,
     suffix_shape: tuple[int, ...],
@@ -171,7 +176,7 @@ def zeros_with_batch_dims[ArrayT: Any](
 
 
 @overload
-def to_numpy[ArrayT: Any, ScalarT: np.generic](
+def to_numpy(
     array: jt.Shaped[ArrayT, '...'],
     dtype: type[ScalarT] | np.dtype[ScalarT],
 ) -> npt.NDArray[ScalarT]:
@@ -179,14 +184,14 @@ def to_numpy[ArrayT: Any, ScalarT: np.generic](
 
 
 @overload
-def to_numpy[ArrayT: Any](
+def to_numpy(
     array: jt.Shaped[ArrayT, '...'],
     dtype: npt.DTypeLike | None = None,
 ) -> npt.NDArray[Any]:
   ...
 
 
-def to_numpy[ArrayT: Any](
+def to_numpy(
     array: jt.Shaped[ArrayT, '...'],
     dtype: npt.DTypeLike | None = None,
 ) -> npt.NDArray[Any]:
@@ -223,7 +228,7 @@ def to_numpy[ArrayT: Any](
   return np.array(array, dtype=dtype, copy=True)
 
 
-def asarray_like[ArrayT: Any](
+def asarray_like(
     values: npt.ArrayLike,
     reference_array: jt.Shaped[ArrayT, '...'],
     dtype: npt.DTypeLike | None = None,
@@ -293,7 +298,7 @@ def asarray_like[ArrayT: Any](
   return xnp.asarray(values, dtype=target_dtype)
 
 
-def axis_angle_to_rotation_matrix[ArrayT: Any](
+def axis_angle_to_rotation_matrix(
     axis_angle: jt.Float[ArrayT, '... 3'],
     epsilon: float = _EPSILON,
 ) -> jt.Float[ArrayT, '... 3 3']:
@@ -359,7 +364,7 @@ def axis_angle_to_rotation_matrix[ArrayT: Any](
   return matrix
 
 
-def rotation_matrix_to_axis_angles[ArrayT: Any](
+def rotation_matrix_to_axis_angles(
     rotation_matrix: jt.Float[ArrayT, '... 3 3'],
     epsilon: float = _EPSILON,
 ) -> jt.Float[ArrayT, '... 3']:
@@ -441,7 +446,7 @@ def rotation_matrix_to_axis_angles[ArrayT: Any](
   return 2.0 * scale * q_xyz
 
 
-def joint_transforms_world_from_rotation_matrices[ArrayT: Any](
+def joint_transforms_world_from_rotation_matrices(
     joints: jt.Float[ArrayT, '... J 3'],
     rotation_matrices: jt.Float[ArrayT, '... J 3 3'],
     translation: jt.Float[ArrayT, '... 3'],
@@ -516,7 +521,7 @@ def joint_transforms_world_from_rotation_matrices[ArrayT: Any](
   return xnp.stack(world_transforms_list, axis=-3)
 
 
-def joint_transforms_world[ArrayT: Any](
+def joint_transforms_world(
     joints: jt.Float[ArrayT, '... J 3'],
     rotations: jt.Float[ArrayT, '... J 3'],
     translation: jt.Float[ArrayT, '... 3'],
@@ -549,7 +554,7 @@ def joint_transforms_world[ArrayT: Any](
   )
 
 
-def apply_linear_blend_skinning_with_transforms[ArrayT: Any](
+def apply_linear_blend_skinning_with_transforms(
     local_vertices: jt.Float[ArrayT, '... V 3'],
     joint_positions: jt.Float[ArrayT, '... J 3'],
     joint_transforms_world_local: jt.Float[ArrayT, '... J 4 4'],
@@ -598,7 +603,7 @@ def apply_linear_blend_skinning_with_transforms[ArrayT: Any](
   return vertices_skinned
 
 
-def linear_blend_skinning_from_rotation_matrices[ArrayT: Any](
+def linear_blend_skinning_from_rotation_matrices(
     local_vertices: jt.Float[ArrayT, '... V 3'],
     joint_positions: jt.Float[ArrayT, '... J 3'],
     rotation_matrices: jt.Float[ArrayT, '... J 3 3'],
@@ -641,7 +646,7 @@ def linear_blend_skinning_from_rotation_matrices[ArrayT: Any](
   )
 
 
-def linear_blend_skinning[ArrayT: Any](
+def linear_blend_skinning(
     local_vertices: jt.Float[ArrayT, '... V 3'],
     joint_positions: jt.Float[ArrayT, '... J 3'],
     rotations: jt.Float[ArrayT, '... J 3'],
@@ -679,7 +684,7 @@ def linear_blend_skinning[ArrayT: Any](
   )
 
 
-def vertex_positions_bind_pose[ArrayT: Any](
+def vertex_positions_bind_pose(
     identity: jt.Float[ArrayT, '... I'] | None,
     expression: jt.Float[ArrayT, '... E'] | None,
     template_vertex_positions: jt.Float[ArrayT, 'V 3'],
@@ -722,7 +727,7 @@ def vertex_positions_bind_pose[ArrayT: Any](
   return template_vertex_positions + identity_deltas + expression_deltas
 
 
-def joint_positions_bind_pose[ArrayT: Any](
+def joint_positions_bind_pose(
     identity: jt.Float[ArrayT, '... I'] | None,
     template_joint_positions: jt.Float[ArrayT, 'J 3'],
     joint_identity_basis: jt.Float[ArrayT, 'I J 3'],
@@ -752,7 +757,7 @@ def joint_positions_bind_pose[ArrayT: Any](
   return template_joint_positions + deltas
 
 
-def compute_pose_correctives_from_rotation_matrices[ArrayT: Any](
+def compute_pose_correctives_from_rotation_matrices(
     rotation_matrices: jt.Float[ArrayT, '... J 3 3'] | None,
     pose_correctives_regressor: jt.Float[ArrayT, 'F F2'] | None,
     template_vertex_positions: jt.Float[ArrayT, 'V 3'],
@@ -813,7 +818,7 @@ def compute_pose_correctives_from_rotation_matrices[ArrayT: Any](
   )
 
 
-def compute_pose_correctives[ArrayT: Any](
+def compute_pose_correctives(
     rotations: jt.Float[ArrayT, '... J 3'] | None,
     pose_correctives_regressor: jt.Float[ArrayT, 'F F2'] | None,
     template_vertex_positions: jt.Float[ArrayT, 'V 3'],
@@ -858,7 +863,7 @@ def compute_pose_correctives[ArrayT: Any](
   )
 
 
-def _graph_shape[ArrayT: Any](
+def _graph_shape(
     array: jt.Float[ArrayT, '...'],
 ) -> tuple[int, ...]:
   """Returns the shape of an array, supporting graph-mode arrays."""
@@ -875,7 +880,7 @@ def _einsum_kwargs(xnp: enp.NpModule) -> dict[str, Any]:
   return dict()
 
 
-def _is_constant_batch[ArrayT: Any](
+def _is_constant_batch(
     array: jt.Float[ArrayT, '...'], xnp: enp.NpModule
 ) -> bool:
   """Checks if array is constant across its batch dimension(s)."""
@@ -895,7 +900,7 @@ def _is_constant_batch[ArrayT: Any](
   return bool(xnp.all(flattened_batch == first_frame))
 
 
-def _apply_linear_basis[ArrayT: Any](
+def _apply_linear_basis(
     params: jt.Float[ArrayT, '... I'],
     basis: jt.Float[ArrayT, 'I ...'],
     xnp: enp.NpModule,

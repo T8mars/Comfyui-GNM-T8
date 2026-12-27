@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
-import hashlib
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -27,9 +27,16 @@ SOURCES = {
 }
 
 
+def _stream_sha256(stream):
+    digest = sha256()
+    for block in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(block)
+    return digest
+
+
 def digest(path):
     with path.open("rb") as fp:
-        return hashlib.file_digest(fp, "sha256").hexdigest()
+        return _stream_sha256(fp).hexdigest()
 
 
 def unpack(folder, sources):

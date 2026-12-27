@@ -4,7 +4,7 @@ Inputs to --screens are 1920x1080 window captures and the two smaller
 13-photos and 14-shots dialog captures. --body is the clothed
 Body example. --node is the 15 second depth video from 05 with First-Take.
 --dual, --before and --after optionally show the two solved tracks from 06.
-For 1.7, add --quality and --node-output. Use 16-review, 17-quality and
+For the full walkthrough, add --quality and --node-output. Use 16-review, 17-quality and
 19-gesture captures along with the existing screenshots. Use only reviewed
 images of the example, with no system paths or personal media.
 """
@@ -95,7 +95,7 @@ def opening(e,template):
     im=canvas()
     badge=Image.open(ROOT/'desktop/gnm.ico').convert('RGBA').resize((94,94),Image.Resampling.LANCZOS)
     im.paste(badge,(112,190),badge)
-    label(im,236,235,'1.7.0    /    WINDOWS   x64     ·     By:T8star',28,ACCENT,True)
+    label(im,236,235,'1.8.0    /    WINDOWS   x64     ·     By:T8star',28,ACCENT,True)
     label(im,105,412,'GNM Studio',106,TEXT,True)
     label(im,116,551,'从人像到三维表演',55,TEXT,True)
     label(im,118,671,'重建头型    /    编辑动作    /    导出动画',30,SOFT)

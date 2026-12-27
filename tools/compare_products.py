@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from contextlib import ExitStack, chdir
+from contextlib import ExitStack, contextmanager
 import copy
 from hashlib import sha256
 import importlib.util
@@ -18,6 +18,16 @@ from pathlib import Path
 import sys
 import tempfile
 from unittest.mock import patch
+
+
+@contextmanager
+def chdir(path):
+    original = Path.cwd()
+    os.chdir(path)
+    try:
+        yield
+    finally:
+        os.chdir(original)
 
 
 def local(event, args):

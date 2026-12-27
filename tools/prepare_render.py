@@ -7,7 +7,7 @@ any archive is opened. See NOTICE.md for software and license locations.
 from __future__ import annotations
 
 import argparse
-import hashlib
+from hashlib import sha256
 import json
 from pathlib import Path, PurePosixPath
 import shutil
@@ -15,11 +15,17 @@ import tempfile
 from zipfile import ZipFile
 
 LOCK = '1677b4a04b7fceaed96569c14538c58e7126d6d0f277f2b45e4de9c8e10a7f55'
+LOCK_310 = '33df750b5d45c06c8b4becb8a3f4b3283e6b02a11e89664d3ba3827f7f1fb5fb'
 WHEELS = {
     'mitsuba-3.10.0-cp310-abi3-win_amd64.whl': '3735c8891ac1a857c331d826c6144aeef584decef37459edc38a828a30d087ae',
     'drjit-1.6.0-cp310-abi3-win_amd64.whl': '30a35e5787c57228b1a8e6df0067faed975f5febe4bf962dff3cd5689e37b640',
     'nanobind_backend-1.0.0-cp312-cp312-win_amd64.whl': '9b1502e3f160358feff92f60a634e198c76754f50a60fdacd9a8b5dccbe5d9d0',
 }
+WHEELS_310 = {
+    **{k: v for k, v in WHEELS.items() if '-abi3-' in k},
+    'nanobind_backend-1.0.0-cp310-cp310-win_amd64.whl': 'e27e34cb764d0dbb07319e3e956be3e08392e55f1e778c823f2f3951246bfd4c',
+}
+RENDER_TARGETS = {'3.12': (WHEELS, LOCK), '3.10': (WHEELS_310, LOCK_310)}
 LLVM = {
     'LLVM-C.dll':'1d3ba60274a0506cad8080d428250b763c92e51a12679ebc6bdfe51f9c022e56',
     'zlib.dll':'60c49bbb5ef31b5c46e159b1fffa4ce806d1ca0bbc51c065d22cb3987c6ca108',
@@ -33,9 +39,16 @@ TOP = {'drjit','mitsuba','nanobind_backend','nanobind_backend.libs',
        'drjit-1.6.0.dist-info','mitsuba-3.10.0.dist-info','nanobind_backend-1.0.0.dist-info'}
 
 
+def _stream_sha256(stream):
+    digest = sha256()
+    for block in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(block)
+    return digest
+
+
 def digest(path):
     with path.open('rb') as f:
-        return hashlib.file_digest(f,'sha256').hexdigest()
+        return _stream_sha256(f).hexdigest()
 
 
 def files(root):
@@ -43,14 +56,15 @@ def files(root):
             if p.is_file() and p != root/'manifest.json'}
 
 
-def verify(root):
+def verify(root, *, version='3.12'):
+    packages, lock = RENDER_TARGETS[version]
     manifest = root/'manifest.json'
     if root.is_symlink() or not manifest.is_file() or any(p.is_symlink() for p in root.rglob('*')):
         raise ValueError('Expected a self-contained render directory')
-    if digest(manifest) != LOCK:
+    if digest(manifest) != lock:
         raise ValueError('Renderer manifest differs from the reviewed release')
     data = json.loads(manifest.read_text('utf8'))
-    if (data['wheels'] != WHEELS or data['files'] != files(root)
+    if (data['wheels'] != packages or data['files'] != files(root)
             or not (root/'mitsuba/cuda_ad_rgb.pyd').is_file()
             or not (root/'mitsuba/llvm_ad_rgb.pyd').is_file()
             or not (root/'drjit/_drjit_ext.pyd').is_file()):
@@ -62,10 +76,11 @@ def verify(root):
     return data
 
 
-def build(wheels, llvm, out):
+def build(wheels, llvm, out, *, version='3.12'):
+    packages, _ = RENDER_TARGETS[version]
     if out.exists():
         raise FileExistsError('Please provide a new destination directory')
-    for folder, checks in ((wheels, {**WHEELS, **LICENSE}), (llvm, LLVM)):
+    for folder, checks in ((wheels, {**packages, **LICENSE}), (llvm, LLVM)):
         for name, sha in checks.items():
             p = folder/name
             if p.is_symlink() or digest(p) != sha:
@@ -78,7 +93,7 @@ def build(wheels, llvm, out):
             shutil.copyfile(llvm/name,tmp/'llvm'/name)
         for name in LICENSE:
             shutil.copyfile(wheels/name,tmp/name)
-        for name in WHEELS:
+        for name in packages:
             with ZipFile(wheels/name) as wheel:
                 for member in wheel.infolist():
                     p = PurePosixPath(member.filename)
@@ -98,9 +113,9 @@ def build(wheels, llvm, out):
                     path.parent.mkdir(exist_ok=True,parents=True)
                     with wheel.open(member) as src, path.open('xb') as dst:
                         shutil.copyfileobj(src,dst)
-        data = dict(schema=1,wheels=WHEELS,files=files(tmp))
+        data = dict(schema=1,wheels=packages,files=files(tmp))
         (tmp/'manifest.json').write_text(json.dumps(data,indent=2,sort_keys=True)+'\n',encoding='ascii',newline='\n')
-        verify(tmp)
+        verify(tmp, version=version)
         tmp.rename(out)
     return data
 
@@ -110,6 +125,7 @@ if __name__=='__main__':
     ap.add_argument('wheels',type=Path)
     ap.add_argument('llvm',type=Path)
     ap.add_argument('destination',type=Path)
+    ap.add_argument('--python-version', choices=tuple(RENDER_TARGETS), default='3.12')
     args=ap.parse_args()
-    result=build(args.wheels,args.llvm,args.destination)
+    result=build(args.wheels,args.llvm,args.destination,version=args.python_version)
     print('Verified',len(result['files']),'files',digest(args.destination/'manifest.json'))

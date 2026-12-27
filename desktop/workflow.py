@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from gnmstudio._files import file_digest
 import json
 import math
 import os
@@ -52,7 +53,7 @@ FORMATS = ("当前帧 PNG", "透明 PNG", "PNG 序列", "透明 PNG 序列", "�
 DEFAULTS = {"model": str(ROOT / "models"), "output": str(DATA / "exports"),
             "project": str(DATA / "projects"), "cache": str(DATA / "cache"),
             "device": "自动", "quality": "小模型 · 快速", "threads": 0,
-            "low_memory": False}
+            "low_memory": False, "portable_crops": False}
 DEVICES = {"自动": "auto", "仅 CPU": "cpu", "CUDA · 精确预测": "cuda", "GPU · 实验": "gpu",
            "Tensor Core · 加速": "tensor", "Tensor Core · 核验": "tensor_exact",
            "CUDA · 基础 FP32": "cuda_base"}
@@ -125,8 +126,9 @@ def paths_from_settings(path=DATA / "studio.json"):
     for key, allowed in (("device", DEVICES), ("quality", QUALITIES)):
         if isinstance(saved.get(key), str) and saved[key] in allowed:
             cfg[key] = saved[key]
-    if isinstance(saved.get("low_memory"), bool):
-        cfg["low_memory"] = saved["low_memory"]
+    for key in ("low_memory", "portable_crops"):
+        if isinstance(saved.get(key), bool):
+            cfg[key] = saved[key]
     threads = saved.get("threads")
     if isinstance(threads, str):
         threads = threads.strip()
@@ -274,7 +276,7 @@ class Media:
             if progress and (not index % 16 or index == self.total-1):
                 progress(index, self.total, "核对照片内容与顺序")
             with path.open("rb") as source:
-                order.update(hashlib.file_digest(source, "sha256").digest())
+                order.update(file_digest(source, "sha256").digest())
         return order.hexdigest()
 
     def _content_digest(self, progress=None):
@@ -548,7 +550,7 @@ def _cached_track(data, coarse, api):
         return None
     if len(bits) * 8 < len(coarse):
         return None
-    source = {k: coarse.meta[k] for k in ("glr", "landmark_indices", "tracking", "tracking_acceleration", "glr_review", "cut_frames", "hold_analysis",
+    source = {k: coarse.meta[k] for k in ("glr", "landmark_indices", "tracking", "tracking_acceleration", "glr_review", "portable_crops", "cut_frames", "hold_analysis",
               "source_first_frame", "source_start_seconds", "source_last_time_seconds", "source_sample_sha256", "source_content_sha256",
               "source_display_mirrored", "source_decode", "source_crop_xywh",
               "source_last_duration_seconds", "max_cfr_error_seconds") if k in coarse.meta}

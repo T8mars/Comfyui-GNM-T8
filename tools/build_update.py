@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from gnmstudio import __version__
+from gnmstudio._files import is_junction
 import gnm_update as up
 from tools import package
 
@@ -28,7 +29,7 @@ def collect(app):
             items[name] = app / name
     for folder in ("gnmstudio", "desktop"):
         for src in package.tree(ROOT / folder):
-            if src.suffix.lower() in package.WEIGHTS:
+            if src.suffix.lower() in package.WEIGHTS or "linux_x86_64" in src.parts:
                 continue
             rel = src.relative_to(ROOT).as_posix()
             items[rel] = app / rel
@@ -40,6 +41,11 @@ def collect(app):
         hashes[rel] = up.digest(path)
         if rel not in {"GNM-Studio.exe", "中文使用说明.html", "GNM-Demo.mp4"} and up.digest(ROOT / rel) != hashes[rel]:
             raise ValueError("Stale build file " + rel)
+    # cmd.exe can lose characters after a UTF-8 code page switch in
+    # LF-only scripts. Reject an invalid installer before creating the ZIP.
+    batch = items["setup-studio.cmd"].read_bytes()
+    if b"\r\n" not in batch or b"\n" in batch.replace(b"\r\n", b""):
+        raise ValueError("setup-studio.cmd requires Windows CRLF line endings")
     native_terms = {
         "gnmstudio/cuda/EULA-NVIDIA.txt", "gnmstudio/dxc/LICENSE-LLVM.txt",
         "gnmstudio/dxc/LICENSE-MS.txt", "desktop/alembic/LICENSE-Alembic.txt",
@@ -61,7 +67,7 @@ def collect(app):
 
 def build(build_dir, output):
     app = build_dir.resolve() / "GNM-Studio"
-    if not app.is_dir() or app.is_symlink() or app.is_junction() or (app / up.STATE).exists():
+    if not app.is_dir() or app.is_symlink() or is_junction(app) or (app / up.STATE).exists():
         raise ValueError("Use a fresh, isolated staging tree")
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import replace
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -21,6 +20,7 @@ if str(ROOT) not in sys.path:
 from desktop.body_capture import analyze
 from desktop.body_stage import EXAMPLES, MOVIE
 from gnmstudio._google.shape.gnm_numpy import GNM
+from gnmstudio._files import file_digest
 from gnmstudio import body, body_glb
 from gnmstudio.body_motion import Motion, _FIELDS, _OPTIONAL, MAX_FRAMES
 
@@ -42,7 +42,7 @@ def repeat(source, target, count):
 
 def sha256(path):
     with path.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+        return file_digest(f, "sha256").hexdigest()
 
 
 def working_set():

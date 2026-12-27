@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from types import SimpleNamespace
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -21,6 +22,50 @@ class SetupStudio(unittest.TestCase):
         self.lock.write_bytes((setup.ROOT / self.lock.name).read_bytes())
         self.args = SimpleNamespace(yes=True, check=False, wheelhouse=None)
         self.pins = setup.locked_packages(self.lock)
+
+    def test_batch_script_keeps_windows_newlines(self):
+        raw = (setup.ROOT / "setup-studio.cmd").read_bytes()
+        self.assertIn(b"\r\n", raw)
+        self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
+
+    @unittest.skipUnless(os.name == "nt", "Windows cmd.exe required")
+    def test_batch_script_passes_check_and_exit_code_to_path_python(self):
+        # Exercise the actual cmd.exe parser with no py launcher and no
+        # package installation. chcp and LF-only files can truncate commands.
+        stage = self.root / "本地 安装"
+        stage.mkdir()
+        (stage / "setup-studio.cmd").write_bytes((setup.ROOT / "setup-studio.cmd").read_bytes())
+        (stage / "setup_studio.py").write_text(
+            "import sys\nprint('GNM-CHECK', *sys.argv[1:])\nraise SystemExit(23)\n", encoding="ascii")
+        system = Path(os.environ["SystemRoot"]) / "System32"
+        python = Path(sys._base_executable).parent
+        env = dict(os.environ, PATH=os.pathsep.join((str(python), str(system))))
+        command = [str(system / "cmd.exe"), "/d", "/c", "setup-studio.cmd", "--check"]
+        run = subprocess.run(command, cwd=stage, env=env, capture_output=True,
+                             timeout=60, creationflags=subprocess.CREATE_NO_WINDOW)
+        self.assertEqual(run.returncode, 23, (run.stdout, run.stderr))
+        self.assertIn(b"GNM-CHECK --check", run.stdout)
+        self.assertEqual(run.stderr.strip(), b"")
+
+    def test_310_venv_is_checked_with_its_own_wheels(self):
+        cfg = self.root / "pyvenv.cfg"
+        lock = self.root / setup.LOCK_310
+        lock.parent.mkdir()
+        lock.write_bytes((setup.ROOT / setup.LOCK_310).read_bytes())
+        pins = setup.wheels310(self.root)
+        self.assertIn("ai-edge-litert==2.4.1", pins)
+        self.assertTrue(any(p.startswith("backports-strenum==") for p in pins))
+        self.assertNotEqual(set(pins), set(self.pins))
+        for digest in pins.values():
+            self.assertRegex(digest, r"^[0-9a-f]{64}$")
+        for key in ("version", "version_info"):
+            cfg.write_text(key + " = 3.10.20\n", encoding="ascii")
+            self.assertEqual(set(setup.existing_pins(self.root, self.root, self.pins)), set(pins))
+        lock.write_bytes(lock.read_bytes().replace(b"2.4.1", b"2.4.0"))
+        with self.assertRaises(setup.SetupError):
+            setup.existing_pins(self.root, self.root, self.pins)
+        cfg.write_text("version = 3.12.10\n", encoding="ascii")
+        self.assertEqual(setup.existing_pins(self.root, self.root, self.pins), self.pins)
 
     def test_lock_matches_only_pinned_windows_wheels(self):
         self.assertEqual(len(set(self.pins)), len(setup.WHEELS))

@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports and Windows Unicode runtime path, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports and Windows Unicode runtime path, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -19,7 +19,8 @@ from collections.abc import Mapping
 import dataclasses
 import logging
 import threading
-from typing import Any, Self
+from typing import Any
+from ....._compat import Self
 
 from etils import epath
 from ....prediction.predictors.backends import base

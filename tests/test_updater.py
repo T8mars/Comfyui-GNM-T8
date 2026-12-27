@@ -133,6 +133,16 @@ class Updater(unittest.TestCase):
         path.write_bytes(raw)
         return up.inspect_archive(path, item, up.installed(self.root))
 
+    def test_python_310_protects_its_own_dependency_lock(self):
+        pair = bundle(changes={"desktop/requirements-310.txt": b"new wheels"})
+        with patch.object(up.sys, "version_info", (3, 10, 20)):
+            with self.assertRaisesRegex(up.UpdateError, "运行环境"):
+                self._inspect(pair)
+        # Existing Python 3.12 installations can gain the 3.10 installer
+        # files without changing their own runtime or pinned requirements.
+        with patch.object(up.sys, "version_info", (3, 12, 10)):
+            self._inspect(pair)
+
     def test_rollback_and_protected_content(self):
         self.upgrade()
         self.assertEqual(up.previous(self.root)["version"], "1.4.0")
@@ -173,7 +183,10 @@ class Updater(unittest.TestCase):
         self.assertFalse(up._bundle(self.root, item).exists())
         self.assertIsNone(up.pending(self.root))
         self.assertInstalled(0)
-        self.stage()
+        # A second ZIP can have a different timestamp and therefore a new
+        # digest and filename. Damage the pending file, never the old one.
+        item = self.stage()
+        self.assertTrue(up._bundle(self.root, item).is_file())
         up._bundle(self.root, item).write_bytes(b"damaged")
         self.assertIsNone(up.prepare(self.root))
         self.assertInstalled(0)

@@ -6,7 +6,10 @@ import ast
 import json
 from pathlib import Path
 import re
-import tomllib
+try:
+    import tomllib
+except ImportError:  # Python 3.10 build environments
+    import tomli as tomllib
 import zipfile
 
 
@@ -23,7 +26,9 @@ def metadata(root=ROOT):
     project, comfy = config["project"], config["tool"]["comfy"]
     version = project["version"]
     if (project["name"] != PACKAGE or comfy["PublisherId"] != PUBLISHER
-            or project["urls"]["Repository"] != REPO or project["requires-python"] != ">=3.12"
+            or project["urls"]["Repository"] != REPO or project["requires-python"] != ">=3.10"
+            or not {"Operating System :: Microsoft :: Windows", "Operating System :: POSIX :: Linux",
+                    "Environment :: GPU :: NVIDIA CUDA"}.issubset(project.get("classifiers", ()))
             or not re.fullmatch(r"(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}", version)):
         raise ValueError("Invalid GNM registry identity or version")
     for parent in (root, root / "ComfyUI_GNM"):
@@ -55,6 +60,8 @@ def expected_files(root):
     expected = {"__init__.py", "pyproject.toml", "requirements.txt", "requirements-fit.txt",
                 "NOTICE.md", "README.md"}
     expected.update("examples/Workflow-Media/" + name for name in MEDIA)
+    expected.update("gnmstudio/cuda/linux_x86_64/" + name for name in
+                    ("gnm_cuda.so", "gnm_tensor.so", "runtime.json", "tensor_runtime.json"))
     for folder in ("gnmstudio", "ComfyUI_GNM", "example_workflows"):
         for path in (root / folder).rglob("*"):
             if not path.is_file() or "__pycache__" in path.parts:

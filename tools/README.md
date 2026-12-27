@@ -1,10 +1,10 @@
-# GNM 1.7.0 本机复测
+# GNM 1.8.0 本机复测
 
 ## 验证 Manager 安装包
 
-在单独的 Git 检出目录使用官方 Comfy CLI。先运行 `comfy --skip-prompt --no-enable-telemetry node validate`，再运行 `comfy --skip-prompt --no-enable-telemetry node pack` 和 `python tools/verify_registry.py node.zip --tag v1.7.0`。为避免 Git 转义中文文件名，请先按项目 README 配置 `core.quotepath=false`，只影响当前进程。将校验通过的压缩包解压到一个新的 `gnm-t8` 目录，作为 `tools/comfy_queue.py --package` 参数即可通过原生宿主测试根入口。测试工具同时兼容手动安装版的扁平目录。测试副本中的模型替换只使用从给定模型库复制的文件。
+在单独的 Git 检出目录使用官方 Comfy CLI。先运行 `comfy --skip-prompt --no-enable-telemetry node validate`，再运行 `comfy --skip-prompt --no-enable-telemetry node pack` 和 `python tools/verify_registry.py node.zip --tag v1.8.0`。为避免 Git 转义中文文件名，请先按项目 README 配置 `core.quotepath=false`，只影响当前进程。将校验通过的压缩包解压到一个新的 `gnm-t8` 目录，作为 `tools/comfy_queue.py --package` 参数即可通过原生宿主测试根入口。测试工具同时兼容手动安装版的扁平目录。测试副本中的模型替换只使用从给定模型库复制的文件。
 
-从源码根目录运行以下 PowerShell 示例。需要含 Tk 的 Windows x64 Python 3.12 及本项目桌面依赖。全部样片均可使用随附的合成人像。请自行保管测试目录，导出的 NPZ、视频和原始测试日志可能包含素材或本地路径。
+从源码根目录运行以下 PowerShell 示例。Windows 测试使用含 Tk 的 x64 Python 3.12 或 3.10，分别采用 `requirements-lock.txt` 或 `desktop/requirements-310.txt`。Python 3.10 构建环境还需另装 `tomli` 读取项目元数据。全部样片均可使用随附的合成人像。请自行保管测试目录，导出的 NPZ、视频和原始测试日志可能包含素材或本地路径。
 
 ## 准备
 
@@ -185,7 +185,7 @@ $env:GNM_RENDER_RUNTIME = (Resolve-Path "$release\GNM-Studio\runtime\gnm_render"
 
 ### 复建精渲环境
 
-可复用已验证的随包文件。也可以将下列原始输入分别放入两个独立目录，保持标准文件名。工具仅处理本地文件，所需散列值由 `tools/prepare_render.py` 锁定。
+使用 Python 3.12 可复用已验证的随包文件。使用 Python 3.10 时请使用 cp310 版 nanobind_backend，执行下方构建命令时加 `--python-version 3.10`，并将 `GNM_RENDER_RUNTIME` 指向新目录。两种解释器的精渲清单不可混用。也可以将下列原始输入分别放入两个独立目录，保持标准文件名。工具仅处理本地文件，所需散列值由 `tools/prepare_render.py` 锁定。
 
 | 目录 | 文件 |
 | --- | --- |
@@ -222,3 +222,20 @@ $env:GNM_RENDER_RUNTIME = (Resolve-Path "$release\GNM-Studio\runtime\gnm_render"
 查看 `shutdown.json` 时，对照 `process_window_class`、`process_selected_root` 和 `method`。Windows 输入法辅助窗有时排在工作室之前。探针对照测试程序报告的真实主窗句柄、进程、线程、窗口类和可见状态。只有匹配时才调用 `CloseMainWindow`，否则按复验场景向已核对的 `TkTopLevel` 投递关闭请求。应以主窗关闭回调和进程退出结果判定成功，保留未保存工程的确认流程。
 
 `python -B tools/welcome.py 交付目录` 从已经审阅的中文图文手册和无声演示生成本地开始页，需要 PyAV。演示时长从 MP4 读取。若改变章节顺序，请一并更新页面上的章节提示。报告、清单及配套文件就位后，增加 `--check` 检查页面跳转和演示时长。
+
+## Linux x86_64 CUDA 自检和构建
+
+用户直接使用节点包或源码包中的 `gnmstudio/cuda/linux_x86_64` 即可。以下命令分别检查库加载、可见的显卡、实图与 CPU 对照。最后一行仅供维护者重编译。请从含有 `gnmstudio` 的目录运行。
+
+```bash
+python -m gnmstudio.cuda --library-only
+python -m gnmstudio.cuda
+python -m gnmstudio.cuda --models /path/to/models/gnm --device cuda --compare-cpu
+python tools/build_linux_cuda.py --output /path/to/new/linux_x86_64
+```
+
+对照不同操作系统的同一素材时，给预测命令加 `--portable-crops`，或使用 `Engine(..., portable_crops=True)`。自动跟踪和后续预测的框对齐到 1/32 像素，等距时取较小的坐标，原始关键点及固定手动框保留原精度。此模式默认关闭，仅缓解反复裁剪放大的小偏差。需要隔离三维预测差异时，对两端传入同一份已保存的跟踪。
+
+重编译使用 NVIDIA CUDA Toolkit 12.8、兼容的 GCC 和 x86_64 用户空间。默认链接构建机的系统库。1.8.0 的 Linux 库使用 Ubuntu 22.04、GCC 11 和 nvcc 12.8.61。构建时加 `--sysroot /path/to/x86_64-conda-linux-gnu/sysroot`，对应 conda-forge 的 `sysroot_linux-64 2.28 h4ee821c_9` 和 `kernel-headers_linux-64 4.18.0 he073ed8_9`，用于降低系统库版本要求。此目录仅在编译时使用。
+
+用 `readelf -W --dyn-syms` 检查符号版本，`cuobjdump -lelf` 检查内核，`cuobjdump -lptx` 检查 FP32 的 PTX。两个 .so 与两份 JSON 清单要作为一组更新，重新运行节点包、源码包和 Manager 包检查。测试时保留原有 Python、PyTorch 和驱动。Linux 版本不需要启动 Studio。若 GPU 不可见，`--library-only` 成功仍不能代表推理通过。

@@ -8,7 +8,6 @@ numerical, never images of a real person.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import inspect
 import json
 from pathlib import Path
@@ -20,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from gnmstudio._files import file_digest
 from gnmstudio import body, body_ik
 from gnmstudio._google.shape.gnm_numpy import GNM
 
@@ -314,7 +314,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     report = run(GNM.from_custom_file(str(args.model)), legacy=args.legacy, example=args.example, sweep=args.sweep)
     with args.model.open("rb") as f:
-        report["model_sha256"] = hashlib.file_digest(f, "sha256").hexdigest()
+        report["model_sha256"] = file_digest(f, "sha256").hexdigest()
     payload = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False)
     if args.out is None:
         print(payload)

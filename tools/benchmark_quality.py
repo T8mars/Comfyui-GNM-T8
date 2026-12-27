@@ -21,6 +21,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from desktop import quality as q, workflow as wf
+from gnmstudio._files import file_digest
 from gnmstudio import api
 from tools.validate_portable import offline
 
@@ -132,7 +133,7 @@ def run(args):
                 expected = args.tone - media.timing.seconds(args.first)
                 with args.clock.open("rb") as f:
                     results["clock"] = dict(frame_offset=args.first, frames=n, tone_s=args.tone,
-                                            sha256=hashlib.file_digest(f, "sha256").hexdigest())
+                                            sha256=file_digest(f, "sha256").hexdigest())
                 job("audio",fixture,q.MOVIE,offset=args.first,audio=media,expected=expected)
             finally:
                 media.close()

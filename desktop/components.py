@@ -506,6 +506,22 @@ class Parameter(tk.Frame):
             c.create_oval(x-r-2, y-r-2, x+r+2, y+r+2, outline=TEXT)
 
 
+def unbind_one(widget, sequence, identifier):
+    """Remove one add='+' binding without clearing other owners' handlers."""
+    if not identifier:
+        return
+    if hasattr(widget, "_unbind"):
+        widget.unbind(sequence, identifier)
+        return
+    # On Python 3.10, unbind(sequence, id) clears the entire Tcl sequence.
+    # Match the exact command token followed by its argument separator.
+    start = 'if {"[' + identifier + ' '
+    script = widget.bind(sequence)
+    remaining = "\n".join(line for line in script.split("\n") if not line.startswith(start))
+    widget.tk.call("bind", str(widget), sequence, remaining if remaining.strip() else "")
+    widget.deletecommand(identifier)
+
+
 class ScrollArea(tk.Frame):
     """Scrollable inspector, with wheel support for embedded native controls."""
 
@@ -526,8 +542,8 @@ class ScrollArea(tk.Frame):
         def release(event):
             if event.widget is self:
                 if owner.winfo_exists():
-                    owner.unbind("<MouseWheel>", wheel)
-                    owner.unbind("<FocusIn>", focus)
+                    unbind_one(owner, "<MouseWheel>", wheel)
+                    unbind_one(owner, "<FocusIn>", focus)
                 self.canvas = self.scrollbar = self.body = None
         self.bind("<Destroy>", release, add="+")
 

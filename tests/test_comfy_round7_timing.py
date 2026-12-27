@@ -6,6 +6,11 @@ from pathlib import Path
 import tempfile
 import types
 import unittest
+
+if __package__:
+    from ._contexts import TestCase
+else:
+    from _contexts import TestCase
 from unittest.mock import patch
 
 import numpy as np
@@ -17,7 +22,7 @@ from gnmstudio import takes
 HAS_MEDIA = all(importlib.util.find_spec(name) for name in ("av", "torch"))
 
 
-class NodeTiming(unittest.TestCase):
+class NodeTiming(TestCase):
     def setUp(self):
         self.enterContext(patch.object(host, "interrupt"))
         track = takes.blank(5, 64, 32, 10., mode="video")

@@ -44,6 +44,17 @@ class TestTransientWidgets(TkSession):
             self.assertEqual(len(self.root.bind(seq).strip()), len(before[seq]))
             self.assertEqual(self.root.bind(seq).strip(), before[seq])
 
+    def test_releasing_a_dialog_keeps_other_destroy_handlers(self):
+        parent = ui.tk.Frame(self.root)
+        calls = []
+        parent.bind("<Destroy>", lambda event: calls.append("first"), add="+")
+        middle = parent.bind("<Destroy>", lambda event: calls.append("popup"), add="+")
+        parent.bind("<Destroy>", lambda event: calls.append("last"), add="+")
+        ui.unbind_one(parent, "<Destroy>", middle)
+        self.assertNotIn(middle, parent.bind("<Destroy>"))
+        parent.destroy()
+        self.assertEqual(calls, ["first", "last"])
+
     def test_browser_can_close_repeatedly_without_a_tcl_search_trace(self):
         for _ in range(5):
             browser = self.s.browse_projects()

@@ -20,8 +20,14 @@ if exist "%~dp0runtime\python312._pth" if exist "%~dp0runtime\python.exe" goto p
 for %%I in (py.exe) do set "LAUNCHER=%%~$PATH:I"
 if not defined LAUNCHER goto fallback
 "%LAUNCHER%" -0p 2>nul | "%SystemRoot%\System32\findstr.exe" /L /C:"3.12" >nul
-if errorlevel 1 goto fallback
+if errorlevel 1 goto try310
 "%LAUNCHER%" -3.12 -I -S -B -X utf8 "%SCRIPT%" %*
+goto done
+
+:try310
+"%LAUNCHER%" -0p 2>nul | "%SystemRoot%\System32\findstr.exe" /L /C:"3.10" >nul
+if errorlevel 1 goto fallback
+"%LAUNCHER%" -3.10 -I -S -B -X utf8 "%SCRIPT%" %*
 goto done
 
 :fallback
@@ -52,5 +58,5 @@ if defined CP chcp %CP% >nul
 exit /b %RC%
 
 [GNM] 未找到 setup_studio.py，请确认源码已完整解压。
-[Python] 未发现已安装的 Python。请先安装 Windows x64 完整版 Python 3.12 并包含 Tcl/Tk。
+[Python] 未发现已安装的 Python。请先安装 Windows x64 完整版 Python 3.12 或 3.10 并包含 Tcl/Tk。
 [Python] 如果使用 Windows 离线整包，请直接双击 GNM-Studio.exe。

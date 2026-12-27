@@ -1,4 +1,4 @@
-# Adapted for GNM Studio: package-relative imports, 2026-12-23.
+# Adapted for GNM Studio: Python 3.10 compatibility (2026-12-27), package-relative imports, 2026-12-23.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -23,6 +23,10 @@ import jaxtyping as jt
 import numpy as np
 from scipy.spatial import transform
 import typeguard
+
+from typing import TypeVar as _TypeVar
+
+ArrayT = _TypeVar("ArrayT", np.ndarray, jax.Array)
 
 _DEFAULT_EPSILON: float = 1e-7
 
@@ -310,7 +314,7 @@ def smooth_ramp(
   return 0.5 * (1.0 - jnp.cos(jnp.pi * clipped_position))
 
 
-def transform_gnm_parameters[ArrayT: (np.ndarray, jax.Array)](
+def transform_gnm_parameters(
     *,
     root_rotation: jt.Float[ArrayT, "... 3"],
     translation: jt.Float[ArrayT, "... 3"],

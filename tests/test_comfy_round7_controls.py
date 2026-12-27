@@ -6,6 +6,11 @@ import sys
 import tempfile
 import types
 import unittest
+
+if __package__:
+    from ._contexts import TestCase
+else:
+    from _contexts import TestCase
 from pathlib import Path
 from unittest.mock import patch
 
@@ -15,7 +20,7 @@ from ComfyUI_GNM import cache, host, nodes
 from gnmstudio import takes
 
 
-class ConnectedControls(unittest.TestCase):
+class ConnectedControls(TestCase):
     def setUp(self):
         self.enterContext(patch.object(host, "interrupt"))
         self.enterContext(patch.object(host, "progress", return_value=lambda *a: None))
@@ -64,7 +69,7 @@ class ConnectedControls(unittest.TestCase):
         np.testing.assert_array_equal(result.expression, self.take.expression * 3)
 
 
-class ConnectedFiles(unittest.TestCase):
+class ConnectedFiles(TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.addCleanup(self._restore_host, sys.modules.get("folder_paths"))
