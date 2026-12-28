@@ -4,6 +4,17 @@
 
 从参考照建立角色头型，从单人视频提取表情、视线和头姿。可在同一段表演上换头型、调整机位、输出控制图、网格和动画曲线。角色卡保存几何参数，头发、妆容、服装和照片纹理需要在下游工具处理。
 
+[![同一段表演同步驱动两张脸，从左到右为原视频、模板头型、参考照头型](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/retarget.gif)](https://github.com/T8mars/Comfyui-GNM-T8/releases/download/v1.8.0/GNM-Demo.mp4)
+
+同一段表演，从左到右依次为 **原视频、模板头型、参考照头型**。观察抬眉、张口和转头时两种头型的变化。
+
+[完整演示 MP4 · 2 分 19 秒](https://github.com/T8mars/Comfyui-GNM-T8/releases/download/v1.8.0/GNM-Demo.mp4)　·　[节点速览 MP4 · 27 秒](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/comfyui-workflows.mp4)　·　[8 张可导入 ComfyUI 的工作流图](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/docs/showcase/README.md)
+
+| [GNM Studio · 桌面整合包](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/desktop/README.md) | [ComfyUI_GNM · 原生节点](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/docs/showcase/README.md) |
+| --- | --- |
+| [![GNM Studio 打开 First-Take，分屏对照原视频和三维白模](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/gnm-studio.png)](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/gnm-studio.png) | [![工作流 01 的输入照片、人脸定位、深度图和头部遮罩](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/01_Portrait.png)](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/01_Portrait.png) |
+| 点 **打开示例**，按 **C** 开启分屏，再拖动分隔线，检查原画面与白模是否对齐。 | 保存 [01 原始 PNG](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/01_Portrait.png) 并拖入画布，选择 [portrait.png](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/examples/Workflow-Media/%E7%B4%A0%E6%9D%90/portrait.png) 后排队。 |
+
 ## 1.8.0 更新
 
 - **Python 3.10**　原生节点和推理核心支持 Python 3.10。Windows 程序版新增 3.10 依赖锁，与 3.12 分开校验。完整离线版继续内置 Python 3.12，已有安装无须切换解释器。
@@ -19,8 +30,6 @@
 - **导出检查**　单帧无效时可跳到最近的有效帧。动画 GLB 和 Live2D 标出选段内第一个无法补齐的缺口。修复了变帧率素材多次裁剪后的原片帧号和尾帧时长偏移。
 - **身体动作**　编辑某帧后又跳到别处，写回前可确认目标。深度偏移支持 Enter 确认、Esc 恢复，保存和导出会提醒尚未写入的值。
 - **原生节点**　修复同名替换后仍复用旧文件、模型报告过期和连线参数越界的问题。Comfy Registry 发布者 `t8star`，节点包 `gnm-t8`，保留 16 个节点与 8 套示例。桌面端沿用粉白主题。
-
-![GNM Studio 粉白界面，左侧原画面与右侧三维白模分屏对照](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/gnm-studio.png)
 
 ## 选择安装包
 
@@ -58,6 +67,12 @@ GitHub 上的三个 ZIP 均不含模型权重和 Python 运行环境。两个产
 
 离线包按 **F1** 可以打开图文手册。程序目录内的 `中文使用说明.md` 和 `desktop` 下的各篇手册也能离线阅读。在线版见 [中文使用说明](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/%E4%B8%AD%E6%96%87%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md)，完整操作说明见 [桌面手册](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/desktop/README.md) 和 [身体摆姿与贴图](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/desktop/BODY.md)。预览静音，导出 MP4 时可保留原声。示例素材为无声的合成人像。精修使用 JAX CPU，首次编译有等待时间。监看丢失区段和切镜，复杂遮挡建议分段处理。
 
+### 同一帧可以导出什么
+
+![相机不动时的八种输出，上排为关键点、叠加、白模和线框，下排为深度、法线、遮罩和轮廓](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/render-passes.png)
+
+在示例工程里停到第 16 帧，切换图层查看细节。要检查嘴型，先看叠加图。要给下游流程提供几何和选区，可分别导出深度、法线和遮罩。
+
 ### 处理和交付一个镜头
 
 - 在 **逐帧质检** 查看原图像素误差和没有可靠观测的帧。定位到问题镜头后点 **只精修本镜**，沿用当前步数，保留其余镜头。跟错了人时先用 **Ctrl+R** 重新框选。
@@ -91,6 +106,12 @@ Get-Content .\data\diagnostics.txt -Encoding UTF8
 导入视频后，选中至少两帧，点「定格优化…」。仅合并同一镜头内连续且逐像素相同的 RGB 画面参与分析，保留原片帧数、切点与时间轴。适合复制画面升帧和静止的定格片段。跟踪与头型的取样会变化。普通实拍、没有重复画面的片段或跨端对照仍推荐「计算三维表演」。
 
 ## 独立 ComfyUI 节点
+
+[![工作流 05 的主链、输入视频和 ComfyUI 队列输出的深度视频](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/video-depth.gif)](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/docs/showcase/README.md)
+
+**只想处理视频，可以直接从 05 开始。** 把 [05 连线图 PNG](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/05_Wiring.png) 保存后拖入 ComfyUI，在 Load Video 选择 `performance.mp4`。默认输出前 3 秒白模。要得到动图中的深度效果，将 GNM Render Video 的 `mode` 改为 `depth`。
+
+[工作流图册](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/docs/showcase/README.md) · [练习素材](https://github.com/T8mars/Comfyui-GNM-T8/tree/main/examples/Workflow-Media/%E7%B4%A0%E6%9D%90) · [节点安装与参数说明](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/ComfyUI_GNM/README.md)
 
 **Manager 安装**　宿主需使用 Python 3.10 或更高版本，且对应平台要有兼容的 LiteRT 发行包。打开「节点管理」，搜索 `gnm-t8`，核对发布者 `t8star`，安装后重启。已配置 Comfy CLI 时可用 `comfy node install gnm-t8`。首次提交需经平台审核。搜索不到时先用下方 ZIP 安装。切换安装方式前，请退出宿主并将原插件目录移出 `custom_nodes` 备份，保留外部模型和作品。
 

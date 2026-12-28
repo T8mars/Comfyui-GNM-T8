@@ -6,6 +6,18 @@
 
 1.8.0 保留 16 个节点、8 套示例和全部原有设备选项，默认仍为 auto。节点包不附模型权重或 Python 运行环境。升级前请保留旧目录及其中的 YuNet 文件，按下文迁移后重新启动宿主。将 Load Assets 的 report 接到 Preview Any 核对节点版本和权重状态。
 
+## 从效果图打开工作流
+
+[![01 单图重建，从输入照片到关键点、深度和头部遮罩](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/01_Portrait.png)](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/01_Portrait.png)
+
+1. 先按下文安装节点并配置模型。打开 [01 原始 PNG](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/01_Portrait.png)，保存原文件后拖到 ComfyUI 画布。也可直接载入 [01 JSON](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/example_workflows/01_Portrait.json)。
+2. 在 Load Image 选择练习包中的 `portrait.png`，执行队列。核对关键点和遮罩，确认生成了 `role_…/take.npz`。
+3. 运行 02 让角色跟随视频，或用 03 导出静态 GLB。单独分析视频可以直接运行 05。
+
+[全部 8 套工作流图和 JSON](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/docs/showcase/README.md)　·　[27 秒视频速览](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/comfyui-workflows.mp4)　·　[练习素材](https://github.com/T8mars/Comfyui-GNM-T8/tree/main/examples/Workflow-Media/%E7%B4%A0%E6%9D%90)
+
+需另备模型和输入素材。截图或经聊天软件压缩的图片可能丢失工作流信息，遇到这种情况请下载原图或对应 JSON。
+
 ## 1.7.0 工作流变化
 
 - **输入与缓存**　通过 PrimitiveString 连接 Load Take 的文件名时，未变更的文件可以复用。替换同名 NPZ、视频或已保存的文件后，再次排队会核查内容版本。直接叠加原生 VIDEO 时，请同步刷新源视频分支。来源过期时会给出提示。
@@ -127,6 +139,14 @@ $tool = ".\ComfyUI\custom_nodes\ComfyUI_GNM\gnmstudio\aux_assets.py"
 
 ## 长视频 · 附加示例
 
+[![05 LongVideo 的 12 个节点和 11 条连线，按视频、模型、三维参数与报告分类](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/05_Wiring.png)](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/05_Wiring.png)
+
+[下载这张可导入的连线图](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/05_Wiring.png)　·　[PNG 原图](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/05_LongVideo.png) · [JSON](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/example_workflows/05_LongVideo.json)
+
+蓝线把同一段视频送入分析和渲染，粉线把参数送到保存与渲染两个分支。下图将 GNM Render Video 的 `mode` 从 `clay` 切换为 `depth`，展示前 3 秒的原片与宿主输出。
+
+![工作流主链与宿主渲染的深度视频，右边的深度与中间的原片同步变化](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/video-depth.gif)
+
 拖入 `example_workflows/05_LongVideo.json`。此例无需角色卡，本地视频直接连接 `GNM Analyze Video` 和 `GNM Render Video`。先按默认值试 3 秒，检查预览和报告中的有效帧数、切镜帧号、起始时间。将 Trim Video 的 duration 改为 0 可从指定入点处理到片尾。下游需要逐帧 `IMAGE` 或 `MASK` 时使用 02 并缩短选段。
 
 - `GNM Analyze Video` 需要宿主 Load Video 读取的本地文件，允许在前面接 Trim Video 和 Crop Video。内存中合成的视频请先落盘再加载。节点按时间戳扫描原片，分段解码供跟踪和三维预测使用，分段边界不会中断跟踪，也不会切断同一镜头的头型统计。参数使用真实帧时间，报告的 `max_cfr_error_seconds` 表示与平均帧率等间隔时间线的最大偏差。使用只支持恒帧率的下游工具时，建议先转恒帧率。
@@ -171,6 +191,10 @@ $tool = ".\ComfyUI\custom_nodes\ComfyUI_GNM\gnmstudio\aux_assets.py"
 
 ### 06 双人换位示例
 
+[![切镜后从左侧改选右侧人物，对照修正前后，前一个镜头保持不变](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/repair-shot.gif)](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/06_RepairShot.png)
+
+动图以原速的 1/5 回放。切镜后，左图仍跟踪左侧位置，右图的白模跟随原先选中的人物移到右侧。[PNG 原图](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/06_RepairShot.png) · [JSON](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/example_workflows/06_RepairShot.json)
+
 将配套示例工作流目录下的 `素材/dual.mp4` 复制到宿主的 `input` 目录，拖入 `example_workflows/06_RepairShot.json`。也可以在 Load Video 节点直接选择该素材。这是 768 × 480、共 10 帧的无声示例，使用自动 CPU 模式，无需角色卡、JAX 或大 GLR。
 
 排队运行后，在右侧预览观察跟踪目标。左侧人物在第 5 帧切镜后出现在右侧。第一次分析沿用左侧初始框，第二次分析从第 7 帧的右侧人脸框开始修正。最终叠加应当在前 5 帧位于左侧，后 5 帧位于右侧。修正摘要中的 `first`、`last`、`anchor` 应为 5、9、7。
@@ -178,6 +202,10 @@ $tool = ".\ComfyUI\custom_nodes\ComfyUI_GNM\gnmstudio\aux_assets.py"
 修正前后的参数分别写入 `output/GNM/dual_original_…` 和 `output/GNM/dual_corrected_…`。成片写入 `output/GNM/videos`。换用自己的素材时，请重新设定两个框、修正帧和选段。原示例里的坐标仅适用于配套视频。
 
 ### 07 一次分析，导出两种动画
+
+[![动画 GLB 网格回放和 Live2D 动作文件中的左眼、左眉、嘴部三条参数曲线](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/07_Animation.png)](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/07_Animation.png)
+
+左侧使用导出的动画 GLB 逐帧渲染，右侧从 `performance.motion3.json` 读取参数。实际角色的显示效果取决于模型绑定。[PNG 原图](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/07_Animation.png) · [JSON](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/example_workflows/07_Animation.json)
 
 把 `素材/performance.mp4` 放到宿主 `input`，拖入 `example_workflows/07_Animation.json`。默认取前 3 秒。调整时长后，保留 `GNM Save Take` 的 `animation_source` 前缀，便于在 08 继续。三个保存分支各建目录，均在 `output/GNM` 下。
 

@@ -6,6 +6,12 @@
 
 **By:T8star**　点顶部作者按钮，或按 **F1** 进入作者与资源面板。可查看网址、复制链接，或主动用系统浏览器打开。
 
+![GNM Studio 打开 First-Take，分屏对照原视频和三维白模](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/gnm-studio.png)
+
+点 **打开示例**，按 **C** 切换分屏。左侧为原片，右侧为同一帧的白模。拖动分隔线检查眼睛、嘴角和下颌的位置。
+
+[观看完整演示 · MP4](https://github.com/T8mars/Comfyui-GNM-T8/releases/download/v1.8.0/GNM-Demo.mp4)　·　[全身视频动作示例](https://github.com/T8mars/Comfyui-GNM-T8/blob/main/desktop/BODY.md)
+
 ## 安装和升级
 
 - 完整离线版解压后直接启动。GitHub 的 `GNM-Studio-Windows-x64-App.zip` 需先有 Windows x64 完整版 CPython 3.12 或 3.10。双击 `setup-studio.cmd` 并确认后建立本目录专用的 `.venv`。依赖安装后保留基础 Python 及当前目录。导出 MP4 另备 FFmpeg。Mitsuba 精渲环境为独立选件，须匹配 Python 小版本。
@@ -167,12 +173,18 @@
 
 ### 用模板头做表情过渡
 
+![模板头微笑、张口和眨眼时，左嘴角、张颌和左眼闭合三条 OpenXR 曲线随时间变化](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/expressions.gif)
+
+动图展示模板头上的微笑、张口和眨眼。右侧竖线对应当前帧，三条曲线分别显示左嘴角、张颌和左眼闭合的数值。
+
 1. 点 **模板头**，展开 **表演 → 局部表情**。点 **扩展为动画**，输入总帧数和帧率。已有单帧参数也可扩展。新轨道独立于原照片，旧工程需要保留时先保存。
 2. 设置微笑、左眼闭合、右眼闭合、张口、抬眉、噘嘴和鼓腮的叠加强度。各项范围为 0 到 1。点 **记录首帧表情**。再修改数值并点 **记录尾帧表情**。
 3. 勾选 **在选段内插值首尾表情**。权重在入点与出点间线性变化，区间外保持就近端点。拖动时间线时，灰色参数显示当前帧的实际权重。关闭插值后可继续修改静态权重、重新记录首尾帧。**清除局部表情** 会清空这七项与两端记录，保留原始分析。
 4. 局部表情使用 OpenXR 头部模型近似映射到原有表情空间。高强度叠加可能引起嘴唇、眼睑或牙齿穿插，建议从小值开始，结合正侧面复查。
 
 ## 镜头、图层与遮罩
+
+![First-Take 同一帧的关键点、叠加、白模、线框、深度、法线、遮罩和轮廓](https://raw.githubusercontent.com/T8mars/Comfyui-GNM-T8/main/docs/showcase/render-passes.png)
 
 从视图下拉框选择白模、叠加、深度、法线、线框、轮廓、遮罩或关键点。改变机位后画面与原图的投影会不同。用于局部重绘时，建议保留原始机位和画幅。
 
